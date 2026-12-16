@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SixEyesBridge</string>
+    <string name="accessibility_service_description">Six-Eyes Spatial Gesture Bridge: dispatches touchless swipes, taps, home, and back actions from real-time hand tracking.</string>
+</resources>

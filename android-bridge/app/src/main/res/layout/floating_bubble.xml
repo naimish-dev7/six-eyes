@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="86dp"
+    android:layout_height="114dp"
+    android:background="@drawable/bubble_bg"
+    android:orientation="vertical"
+    android:padding="4dp">
+
+    <androidx.camera.view.PreviewView
+        android:id="@+id/bubblePreview"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/bubbleStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="3dp"
+        android:paddingBottom="2dp"
+        android:text="6-EYES"
+        android:textColor="#00F0FF"
+        android:textSize="9sp"
+        android:fontFamily="monospace"
+        android:maxLines="1" />
+</LinearLayout>

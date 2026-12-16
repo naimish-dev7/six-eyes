@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SIX-EYES // VISION OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe SelfieSegmentation & Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #050507;
+      --glass: rgba(14, 15, 20, 0.56);
+      --glass-strong: rgba(12, 13, 18, 0.78);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-bright: rgba(255, 255, 255, 0.24);
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.58);
+      --accent: #00f0ff;
+      --gold: #f5c451;
+      --danger: #ff3b4e;
+      --ok: #30d158;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #11131a 0%, #050507 75%);
+    }
+
+    video#cam {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    canvas#stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle Nothing OS / Spatial Vision reticle corners */
+    .hud-frame {
+      position: absolute;
+      inset: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: rgba(255, 255, 255, 0.22);
+      border-style: solid;
+      border-width: 0;
+    }
+    .corner.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; border-top-left-radius: 6px; }
+    .corner.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; border-top-right-radius: 6px; }
+    .corner.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; border-bottom-left-radius: 6px; }
+    .corner.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; border-bottom-right-radius: 6px; }
+
+    /* Top Frosted Telemetry Pill */
+    .top-bar {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+      max-width: calc(100vw - 28px);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      flex-shrink: 0;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .status-dot.ready { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .status-dot.vanished { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .status-dot.rec { background: var(--danger); box-shadow: 0 0 12px var(--danger); animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--text);
+    }
+
+    .divider {
+      width: 1px;
+      height: 12px;
+      background: var(--border);
+    }
+
+    .telemetry-readout {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+    .badge.locked { border-color: rgba(48, 209, 88, 0.45); color: var(--ok); background: rgba(48, 209, 88, 0.1); }
+    .badge.vanish { border-color: rgba(0, 240, 255, 0.5); color: var(--accent); background: rgba(0, 240, 255, 0.12); }
+
+    /* Center Toast / Countdown */
+    #toast {
+      position: absolute;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 25;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-bright);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Gesture Hint Strip */
+    .gesture-hints {
+      position: absolute;
+      bottom: calc(96px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hint-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(10, 11, 16, 0.5);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .hint-chip:hover, .hint-chip.active {
+      color: var(--text);
+      border-color: var(--border-bright);
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .hint-chip span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .hint-chip.gold span {
+      color: var(--gold);
+    }
+
+    /* Floating Dynamic Island Dock */
+    .dock {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border);
+    }
+    .dock-btn:active {
+      transform: scale(0.95);
+    }
+    .dock-btn.active {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: rgba(0, 240, 255, 0.55);
+      color: var(--accent);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+    }
+    .dock-btn.locked {
+      background: rgba(48, 209, 88, 0.14);
+      border-color: rgba(48, 209, 88, 0.45);
+      color: var(--ok);
+    }
+
+    .dock-icon-btn {
+      width: 42px;
+      padding: 0;
+    }
+
+    /* REC Shutter Button */
+    .rec-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      background: transparent;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .rec-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rec-btn.recording {
+      border-color: var(--danger);
+      box-shadow: 0 0 20px rgba(255, 59, 78, 0.45);
+    }
+    .rec-btn.recording .rec-core {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+    }
+
+    /* Start / Permission Overlay */
+    #boot-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 18, 26, 0.92), rgba(5, 5, 7, 0.98));
+      backdrop-filter: blur(24px);
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease;
+    }
+    #boot-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .boot-card {
+      max-width: 360px;
+      width: 100%;
+      padding: 28px 24px;
+      border-radius: 24px;
+      background: rgba(18, 20, 28, 0.72);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+    .boot-eyebrow {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .boot-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .boot-sub {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+    .boot-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.5);
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .boot-btn:hover {
+      background: rgba(0, 240, 255, 0.24);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.25);
+    }
+
+    @media (max-width: 520px) {
+      .top-bar { padding: 7px 11px; gap: 7px; }
+      .brand-title { font-size: 10px; letter-spacing: 0.1em; }
+      .telemetry-readout .fps-hide { display: none; }
+      .dock { gap: 6px; padding: 7px 8px; }
+      .dock-btn { padding: 0 11px; font-size: 10px; height: 38px; }
+      .dock-icon-btn { width: 38px; }
+      .rec-btn { width: 42px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <video id="cam" playsinline autoplay muted></video>
+    <canvas id="stage"></canvas>
+
+    <div class="hud-frame">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+    </div>
+
+    <!-- Top Frosted Telemetry Pill -->
+    <div class="top-bar">
+      <div id="status-dot" class="status-dot"></div>
+      <div class="brand-title">SIX-EYES // VISION OS</div>
+      <div class="divider"></div>
+      <div class="telemetry-readout">
+        <span id="fps-label" class="fps-hide">00 FPS</span>
+        <span id="plate-badge" class="badge">NO PLATE</span>
+        <span id="mode-badge" class="badge">LIVE</span>
+      </div>
+    </div>
+
+    <div id="toast">PLATE LOCKED</div>
+
+    <!-- Gesture / Manual Trigger Strip -->
+    <div class="gesture-hints">
+      <button id="chip-flock" class="hint-chip" title="Palms Joined or Tap">
+        <span>FLOCK</span> · PALMS JOINED
+      </button>
+      <button id="chip-dissolve" class="hint-chip gold" title="Pinch-Snap or Tap">
+        <span>DISSOLVE</span> · PINCH-SNAP
+      </button>
+    </div>
+
+    <!-- Floating Dynamic Island Dock -->
+    <div class="dock">
+      <button id="btn-calibrate" class="dock-btn">CALIBRATE</button>
+      <button id="btn-telemetry" class="dock-btn">TELEMETRY</button>
+      <button id="btn-flip" class="dock-btn dock-icon-btn" title="Flip Camera" aria-label="Flip Camera">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+      <button id="btn-rec" class="rec-btn" title="Record Video" aria-label="Record Video">
+        <div class="rec-core"></div>
+      </button>
+    </div>
+
+    <!-- Boot / Permission Overlay -->
+    <div id="boot-overlay">
+      <div class="boot-card">
+        <div class="boot-eyebrow">SPATIAL VISION CAM // v2.6</div>
+        <h1 class="boot-title">SIX-EYES</h1>
+        <p class="boot-sub">
+          Lock a clean room plate with <b>CALIBRATE</b>, then join both palms for <b>FLOCK</b> or pinch-snap for <b>DISSOLVE</b> to vanish in real time.
+        </p>
+        <button id="btn-start" class="boot-btn">INITIALIZE OPTICS</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const video = document.getElementById('cam');
+      const stage = document.getElementById('stage');
+      const ctx = stage.getContext('2d', { willReadFrequently: false });
+
+      const statusDot = document.getElementById('status-dot');
+      const fpsLabel = document.getElementById('fps-label');
+      const plateBadge = document.getElementById('plate-badge');
+      const modeBadge = document.getElementById('mode-badge');
+      const toastEl = document.getElementById('toast');
+      const bootOverlay = document.getElementById('boot-overlay');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnCalibrate = document.getElementById('btn-calibrate');
+      const btnTelemetry = document.getElementById('btn-telemetry');
+      const btnFlip = document.getElementById('btn-flip');
+      const btnRec = document.getElementById('btn-rec');
+      const chipFlock = document.getElementById('chip-flock');
+      const chipDissolve = document.getElementById('chip-dissolve');
+
+      // Offscreen canvases for plate locking and segmentation compositing
+      const plateCanvas = document.createElement('canvas');
+      const plateCtx = plateCanvas.getContext('2d');
+      const workCanvas = document.createElement('canvas');
+      const workCtx = workCanvas.getContext('2d');
+      const maskCanvas = document.createElement('canvas');
+      const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+      // App State
+      let facingMode = 'user';
+      let currentStream = null;
+      let plateLocked = false;
+      let vanished = false;
+      let activeEffect = 'FLOCK'; // 'FLOCK' | 'DISSOLVE'
+      let telemetryOn = false;
+      let latestMask = null;
+      let latestHands = [];
+      let isProcessingVision = false;
+      let running = false;
+
+      // Calibration countdown state
+      let calibratingTimer = null;
+
+      // Gesture tracking state
+      let palmsJoinedFrames = 0;
+      let lastTriggerTime = 0;
+      const TRIGGER_COOLDOWN_MS = 1400;
+      let pinchState = { active: false, pinchedAt: 0 };
+
+      // Particles
+      let particles = [];
+      let toastTimeout = null;
+
+      // FPS tracking
+      let frameCount = 0;
+      let lastFpsTick = performance.now();
+
+      // MediaRecorder state
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecording = false;
+      let recStartTime = 0;
+
+      // Web Audio API Synthesizer
+      let audioCtx = null;
+      let audioDest = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          audioDest = audioCtx.createMediaStreamDestination();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, type, duration, gainVal = 0.12, slideTo = null) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (audioDest) gain.connect(audioDest);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playSound(kind) {
+        ensureAudio();
+        if (kind === 'calibrate') {
+          playTone(587.33, 'sine', 0.14, 0.1);
+          setTimeout(() => playTone(880, 'sine', 0.22, 0.12), 70);
+        } else if (kind === 'flock') {
+          playTone(220, 'triangle', 0.35, 0.16, 680);
+          setTimeout(() => playTone(440, 'sine', 0.28, 0.1, 920), 60);
+        } else if (kind === 'dissolve') {
+          playTone(1240, 'sine', 0.32, 0.11, 240);
+          setTimeout(() => playTone(1680, 'triangle', 0.22, 0.08, 420), 40);
+        } else if (kind === 'reappear') {
+          playTone(320, 'sine', 0.28, 0.12, 760);
+        } else if (kind === 'click') {
+          playTone(740, 'sine', 0.06, 0.06);
+        }
+      }
+
+      function showToast(msg, ms = 1800) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      function updateHUD() {
+        plateBadge.textContent = plateLocked ? 'PLATE LOCKED' : 'NO PLATE';
+        plateBadge.className = 'badge' + (plateLocked ? ' locked' : '');
+        btnCalibrate.classList.toggle('locked', plateLocked);
+
+        if (isRecording) {
+          const sec = Math.floor((performance.now() - recStartTime) / 1000);
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(sec % 60).padStart(2, '0');
+          modeBadge.textContent = `REC ${mm}:${ss}`;
+          modeBadge.className = 'badge';
+          statusDot.className = 'status-dot rec';
+        } else if (vanished) {
+          modeBadge.textContent = `VANISHED · ${activeEffect}`;
+          modeBadge.className = 'badge vanish';
+          statusDot.className = 'status-dot vanished';
+        } else {
+          modeBadge.textContent = 'LIVE';
+          modeBadge.className = 'badge';
+          statusDot.className = 'status-dot' + (plateLocked ? ' ready' : '');
+        }
+
+        chipFlock.classList.toggle('active', vanished && activeEffect === 'FLOCK');
+        chipDissolve.classList.toggle('active', vanished && activeEffect === 'DISSOLVE');
+      }
+
+      // Resize canvas to crisp devicePixelRatio
+      function resizeStage() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(window.innerWidth * dpr);
+        const h = Math.floor(window.innerHeight * dpr);
+        if (stage.width !== w || stage.height !== h) {
+          stage.width = w;
+          stage.height = h;
+          plateCanvas.width = w;
+          plateCanvas.height = h;
+          workCanvas.width = w;
+          workCanvas.height = h;
+          maskCanvas.width = w;
+          maskCanvas.height = h;
+        }
+      }
+      window.addEventListener('resize', resizeStage);
+      resizeStage();
+
+      // Compute object-fit: cover draw rect
+      function getCoverRect(srcW, srcH, dstW, dstH) {
+        const srcAspect = srcW / srcH;
+        const dstAspect = dstW / dstH;
+        let drawW, drawH, offsetX, offsetY;
+        if (srcAspect > dstAspect) {
+          drawH = dstH;
+          drawW = dstH * srcAspect;
+          offsetX = (dstW - drawW) / 2;
+          offsetY = 0;
+        } else {
+          drawW = dstW;
+          drawH = dstW / srcAspect;
+          offsetX = 0;
+          offsetY = (dstH - drawH) / 2;
+        }
+        return { offsetX, offsetY, drawW, drawH };
+      }
+
+      function drawVideoCover(targetCtx, src, w, h, mirror) {
+        const vw = src.videoWidth || w;
+        const vh = src.videoHeight || h;
+        const { offsetX, offsetY, drawW, drawH } = getCoverRect(vw, vh, w, h);
+        targetCtx.save();
+        if (mirror) {
+          targetCtx.translate(w, 0);
+          targetCtx.scale(-1, 1);
+        }
+        targetCtx.drawImage(src, offsetX, offsetY, drawW, drawH);
+        targetCtx.restore();
+      }
+
+      // Sample silhouette points from current segmentation mask for particle burst
+      function sampleSilhouettePoints(count) {
+        const w = stage.width;
+        const h = stage.height;
+        const pts = [];
+        if (latestMask) {
+          maskCtx.clearRect(0, 0, w, h);
+          maskCtx.save();
+          if (facingMode === 'user') {
+            maskCtx.translate(w, 0);
+            maskCtx.scale(-1, 1);
+          }
+          const { offsetX, offsetY, drawW, drawH } = getCoverRect(
+            video.videoWidth || w,
+            video.videoHeight || h,
+            w,
+            h
+          );
+          maskCtx.drawImage(latestMask, offsetX, offsetY, drawW, drawH);
+          maskCtx.restore();
+
+          // Sample coarse grid for fast point extraction
+          const step = Math.max(8, Math.floor(Math.min(w, h) / 70));
+          const data = maskCtx.getImageData(0, 0, w, h).data;
+          const candidates = [];
+          for (let y = 0; y < h; y += step) {
+            for (let x = 0; x < w; x += step) {
+              const idx = (y * w + x) * 4;
+              if (data[idx + 3] > 110 || data[idx] > 110) {
+                candidates.push({ x, y });
+              }
+            }
+          }
+          if (candidates.length > 0) {
+            for (let i = 0; i < count; i++) {
+              const p = candidates[Math.floor(Math.random() * candidates.length)];
+              pts.push({
+                x: p.x + (Math.random() - 0.5) * step,
+                y: p.y + (Math.random() - 0.5) * step
+              });
+            }
+            return pts;
+          }
+        }
+        // Fallback center cluster if mask not yet ready
+        for (let i = 0; i < count; i++) {
+          pts.push({
+            x: w * 0.5 + (Math.random() - 0.5) * w * 0.28,
+            y: h * 0.52 + (Math.random() - 0.5) * h * 0.44
+          });
+        }
+        return pts;
+      }
+
+      function spawnFlockBurst() {
+        const pts = sampleSilhouettePoints(115);
+        for (const p of pts) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          const speed = 3.2 + Math.random() * 6.5;
+          particles.push({
+            kind: 'bird',
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 3,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 7 + Math.random() * 10,
+            phase: Math.random() * Math.PI * 2,
+            flapSpeed: 0.22 + Math.random() * 0.16,
+            life: 1.0,
+            decay: 0.008 + Math.random() * 0.006,
+            accent: Math.random() > 0.72
+          });
+        }
+      }
+
+      function spawnDissolveBurst() {
+        const pts = sampleSilhouettePoints(680);
+        for (const p of pts) {
+          particles.push({
+            kind: 'ember',
+            x: p.x,
+            y: p.y,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -1.2 - Math.random() * 2.8,
+            size: 1.8 + Math.random() * 3.6,
+            seed: Math.random() * 100,
+            life: 1.0,
+            decay: 0.011 + Math.random() * 0.012,
+            gold: Math.random() > 0.38
+          });
+        }
+      }
+
+      function triggerVanishToggle(effect) {
+        const now = performance.now();
+        if (now - lastTriggerTime < TRIGGER_COOLDOWN_MS) return;
+        lastTriggerTime = now;
+
+        if (!plateLocked) {
+          showToast('CALIBRATE ROOM PLATE FIRST');
+          playSound('click');
+          return;
+        }
+
+        if (!vanished) {
+          vanished = true;
+          activeEffect = effect;
+          if (effect === 'FLOCK') {
+            spawnFlockBurst();
+            playSound('flock');
+            showToast('VANISHED // FLOCK');
+          } else {
+            spawnDissolveBurst();
+            playSound('dissolve');
+            showToast('VANISHED // DISSOLVE');
+          }
+        } else {
+          vanished = false;
+          playSound('reappear');
+          showToast('SUBJECT REAPPEARED');
+        }
+        updateHUD();
+      }
+
+      // Curl-like 2D turbulence field
+      function curlVelocity(x, y, t, seed) {
+        const scale = 0.0065;
+        const n1 = Math.sin(x * scale + t + seed) * Math.cos(y * scale - t);
+        const n2 = Math.cos(x * scale - t * 0.8) * Math.sin(y * scale + t + seed);
+        return { dx: n1 * 2.4, dy: n2 * 1.8 - 1.4 };
+      }
+
+      function updateAndDrawParticles(timeSec) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          if (p.kind === 'bird') {
+            p.vy -= 0.045; // upward lift
+            p.vx += Math.sin(timeSec * 3 + p.phase) * 0.12;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.phase += p.flapSpeed;
+
+            const flap = Math.sin(p.phase);
+            const rot = Math.atan2(p.vy, p.vx);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(rot);
+            ctx.globalAlpha = Math.min(1, p.life * 1.4);
+
+            // Obsidian geometric origami bird
+            ctx.fillStyle = '#090a0f';
+            ctx.strokeStyle = p.accent ? 'rgba(0, 240, 255, 0.85)' : 'rgba(245, 196, 81, 0.55)';
+            ctx.lineWidth = 1.1;
+
+            const s = p.size;
+            const wingY = flap * s * 0.85;
+            ctx.beginPath();
+            ctx.moveTo(s, 0);
+            ctx.lineTo(-s * 0.55, -wingY);
+            ctx.lineTo(-s * 0.2, 0);
+            ctx.lineTo(-s * 0.55, wingY * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            // Curl-noise ash & gold ember
+            const c = curlVelocity(p.x, p.y, timeSec * 1.8, p.seed);
+            p.vx = p.vx * 0.92 + c.dx * 0.18;
+            p.vy = p.vy * 0.92 + c.dy * 0.18;
+            p.x += p.vx;
+            p.y += p.vy;
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            if (p.gold) {
+              ctx.fillStyle = '#f5c451';
+              ctx.shadowColor = '#f5c451';
+              ctx.shadowBlur = 8;
+            } else {
+              ctx.fillStyle = '#a1a1aa';
+            }
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+            ctx.restore();
+          }
+        }
+      }
+
+      // MediaPipe Hand connections (21 landmarks)
+      const HAND_CONNECTIONS = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [5,9],[9,10],[10,11],[11,12],
+        [9,13],[13,14],[14,15],[15,16],
+        [13,17],[17,18],[18,19],[19,20],[0,17]
+      ];
+      const FINGERTIPS = [4, 8, 12, 16, 20];
+
+      function drawTelemetryOverlay() {
+        if (!telemetryOn || !latestHands.length) return;
+        const w = stage.width;
+        const h = stage.height;
+        const vw = video.videoWidth || w;
+        const vh = video.videoHeight || h;
+        const { offsetX, offsetY, drawW, drawH } = getCoverRect(vw, vh, w, h);
+        const mirror = facingMode === 'user';
+
+        const mapPt = (lm) => {
+          const rx = mirror ? (1 - lm.x) : lm.x;
+          return {
+            x: offsetX + rx * drawW,
+            y: offsetY + lm.y * drawH,
+            nx: rx.toFixed(2),
+            ny: lm.y.toFixed(2)
+          };
+        };
+
+        ctx.save();
+        for (const hand of latestHands) {
+          const pts = hand.map(mapPt);
+
+          // 1px spatial skeleton lines
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (const [a, b] of HAND_CONNECTIONS) {
+            ctx.moveTo(pts[a].x, pts[a].y);
+            ctx.lineTo(pts[b].x, pts[b].y);
+          }
+          ctx.stroke();
+
+          // Joint nodes
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const isTip = FINGERTIPS.includes(i);
+            ctx.fillStyle = isTip ? '#f5c451' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, isTip ? 3 : 1.7, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isTip) {
+              ctx.font = '500 10px "JetBrains Mono", monospace';
+              ctx.fillStyle = 'rgba(245, 245, 247, 0.9)';
+              ctx.fillText(`${p.nx},${p.ny}`, p.x + 7, p.y - 5);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function evaluateGestures(hands) {
+        if (!hands || hands.length === 0) {
+          palmsJoinedFrames = 0;
+          return;
+        }
+
+        // 1. Palms Joined -> FLOCK
+        if (hands.length >= 2) {
+          const h1 = hands[0][9];
+          const h2 = hands[1][9];
+          const dist = Math.hypot(h1.x - h2.x, h1.y - h2.y);
+          if (dist < 0.14) {
+            palmsJoinedFrames++;
+            if (palmsJoinedFrames >= 4) {
+              palmsJoinedFrames = 0;
+              triggerVanishToggle('FLOCK');
+              return;
+            }
+          } else {
+            palmsJoinedFrames = 0;
+          }
+        } else {
+          palmsJoinedFrames = 0;
+        }
+
+        // 2. Pinch-Snap -> DISSOLVE
+        const now = performance.now();
+        for (const hand of hands) {
+          const thumb = hand[4];
+          const index = hand[8];
+          const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+          if (pinchDist < 0.042) {
+            if (!pinchState.active) {
+              pinchState.active = true;
+              pinchState.pinchedAt = now;
+            }
+          } else if (pinchState.active && pinchDist > 0.085) {
+            const heldMs = now - pinchState.pinchedAt;
+            pinchState.active = false;
+            if (heldMs < 480) {
+              triggerVanishToggle('DISSOLVE');
+              return;
+            }
+          }
+        }
+      }
+
+      // MediaPipe Setup
+      const selfieSegmentation = new SelfieSegmentation({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+      });
+      selfieSegmentation.setOptions({ modelSelection: 1, selfieMode: false });
+      selfieSegmentation.onResults((res) => {
+        latestMask = res.segmentationMask;
+      });
+
+      const hands = new Hands({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+      hands.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.6
+      });
+      hands.onResults((res) => {
+        latestHands = res.multiHandLandmarks || [];
+        evaluateGestures(latestHands);
+      });
+
+      async function processVisionLoop() {
+        if (!running) return;
+        if (video.readyState >= 2 && !isProcessingVision) {
+          isProcessingVision = true;
+          try {
+            await selfieSegmentation.send({ image: video });
+            await hands.send({ image: video });
+          } catch (_) {}
+          isProcessingVision = false;
+        }
+        requestAnimationFrame(processVisionLoop);
+      }
+
+      function renderLoop(now) {
+        if (!running) return;
+        const w = stage.width;
+        const h = stage.height;
+        const mirror = facingMode === 'user';
+
+        // FPS counter
+        frameCount++;
+        if (now - lastFpsTick >= 500) {
+          const fps = Math.round((frameCount * 1000) / (now - lastFpsTick));
+          fpsLabel.textContent = `${String(fps).padStart(2, '0')} FPS`;
+          frameCount = 0;
+          lastFpsTick = now;
+          if (isRecording) updateHUD();
+        }
+
+        ctx.clearRect(0, 0, w, h);
+
+        if (video.readyState >= 2) {
+          if (vanished && plateLocked) {
+            if (latestMask) {
+              // Composite: live room everywhere + locked clean room plate inside dilated person mask
+              drawVideoCover(ctx, video, w, h, mirror);
+
+              workCtx.clearRect(0, 0, w, h);
+              workCtx.save();
+              workCtx.filter = 'blur(6px)';
+              const vw = video.videoWidth || w;
+              const vh = video.videoHeight || h;
+              const { offsetX, offsetY, drawW, drawH } = getCoverRect(vw, vh, w, h);
+              if (mirror) {
+                workCtx.translate(w, 0);
+                workCtx.scale(-1, 1);
+              }
+              workCtx.drawImage(latestMask, offsetX, offsetY, drawW, drawH);
+              workCtx.restore();
+
+              workCtx.save();
+              workCtx.globalCompositeOperation = 'source-in';
+              workCtx.drawImage(plateCanvas, 0, 0, w, h);
+              workCtx.restore();
+
+              ctx.drawImage(workCanvas, 0, 0, w, h);
+            } else {
+              ctx.drawImage(plateCanvas, 0, 0, w, h);
+            }
+          } else {
+            drawVideoCover(ctx, video, w, h, mirror);
+          }
+        }
+
+        updateAndDrawParticles(now * 0.001);
+        drawTelemetryOverlay();
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      async function startCamera() {
+        if (currentStream) {
+          currentStream.getTracks().forEach((t) => t.stop());
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        currentStream = stream;
+        video.srcObject = stream;
+        await video.play();
+      }
+
+      // Button Handlers
+      btnStart.addEventListener('click', async () => {
+        ensureAudio();
+        playSound('click');
+        btnStart.textContent = 'ACTIVATING...';
+        try {
+          await startCamera();
+          bootOverlay.classList.add('hidden');
+          running = true;
+          updateHUD();
+          requestAnimationFrame(renderLoop);
+          requestAnimationFrame(processVisionLoop);
+          showToast('OPTICS ONLINE · CALIBRATE PLATE');
+        } catch (err) {
+          btnStart.textContent = 'CAMERA BLOCKED — RETRY';
+          showToast('ALLOW CAMERA ACCESS');
+        }
+      });
+
+      btnCalibrate.addEventListener('click', () => {
+        if (!running || video.readyState < 2) return;
+        ensureAudio();
+        if (calibratingTimer) {
+          clearInterval(calibratingTimer);
+          calibratingTimer = null;
+        }
+        let sec = 2;
+        showToast(`CLEAR FRAME · LOCKING IN ${sec}S`, 1200);
+        playSound('click');
+
+        calibratingTimer = setInterval(() => {
+          sec--;
+          if (sec > 0) {
+            showToast(`CLEAR FRAME · LOCKING IN ${sec}S`, 1200);
+          } else {
+            clearInterval(calibratingTimer);
+            calibratingTimer = null;
+            plateCtx.clearRect(0, 0, plateCanvas.width, plateCanvas.height);
+            drawVideoCover(plateCtx, video, plateCanvas.width, plateCanvas.height, facingMode === 'user');
+            plateLocked = true;
+            vanished = false;
+            playSound('calibrate');
+            showToast('ROOM PLATE LOCKED');
+            updateHUD();
+          }
+        }, 750);
+      });
+
+      btnTelemetry.addEventListener('click', () => {
+        ensureAudio();
+        playSound('click');
+        telemetryOn = !telemetryOn;
+        btnTelemetry.classList.toggle('active', telemetryOn);
+        showToast(telemetryOn ? 'TELEMETRY HUD ON' : 'TELEMETRY HUD OFF');
+      });
+
+      btnFlip.addEventListener('click', async () => {
+        ensureAudio();
+        playSound('click');
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        plateLocked = false;
+        vanished = false;
+        await startCamera();
+        updateHUD();
+        showToast(facingMode === 'user' ? 'FRONT OPTICS' : 'REAR OPTICS');
+      });
+
+      chipFlock.addEventListener('click', () => triggerVanishToggle('FLOCK'));
+      chipDissolve.addEventListener('click', () => triggerVanishToggle('DISSOLVE'));
+
+      // REC Shutter via MediaRecorder
+      btnRec.addEventListener('click', () => {
+        ensureAudio();
+        if (!isRecording) {
+          recordedChunks = [];
+          const canvasStream = stage.captureStream(30);
+          const tracks = [...canvasStream.getVideoTracks()];
+          if (audioDest && audioDest.stream.getAudioTracks().length) {
+            tracks.push(...audioDest.stream.getAudioTracks());
+          }
+          const combined = new MediaStream(tracks);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+
+          mediaRecorder = new MediaRecorder(combined, { mimeType: mime });
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `six-eyes-${Date.now()}.webm`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast('CLIP SAVED');
+          };
+
+          mediaRecorder.start(200);
+          isRecording = true;
+          recStartTime = performance.now();
+          btnRec.classList.add('recording');
+          playSound('click');
+          updateHUD();
+        } else {
+          mediaRecorder.stop();
+          isRecording = false;
+          btnRec.classList.remove('recording');
+          playSound('click');
+          updateHUD();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
