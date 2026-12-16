@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build app-debug.apk
@@ -69,3 +72,19 @@ jobs:
           name: app-debug.apk
           path: app-debug.apk
           retention-days: 30
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-android
+          name: SixEyesBridge v1.0.0 (Android APK)
+          make_latest: true
+          draft: false
+          prerelease: false
+          body: |
+            Automated Android APK build from `${{ github.sha }}`.
+
+            ### Included
+            - `SixEyesBridge` (`app-debug.apk`): Floating camera bubble + MediaPipe `hand_landmarker.task` + `SixEyesAccessibilityService` for touchless phone control.
+          files: |
+            app-debug.apk
