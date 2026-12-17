@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#00B8D4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#F5C451"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer dark obsidian ring -->
+  <circle cx="128" cy="128" r="112" fill="#080A0F" fill-opacity="0.92" stroke="url(#ringGrad)" stroke-width="6"/>
+  <circle cx="128" cy="128" r="92" stroke="#00F0FF" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="10 8"/>
+  <!-- Inner aperture glow -->
+  <circle cx="128" cy="128" r="68" fill="url(#coreGlow)"/>
+  <!-- Central Six-Eyes iris -->
+  <circle cx="128" cy="128" r="34" fill="#05070B" stroke="#00F0FF" stroke-width="4.5"/>
+  <circle cx="128" cy="128" r="13" fill="#00F0FF"/>
+  <!-- Six orbital eye nodes -->
+  <circle cx="128" cy="54" r="9" fill="#00F0FF"/>
+  <circle cx="192" cy="91" r="9" fill="#38BDF8"/>
+  <circle cx="192" cy="165" r="9" fill="#F5C451"/>
+  <circle cx="128" cy="202" r="9" fill="#00F0FF"/>
+  <circle cx="64" cy="165" r="9" fill="#38BDF8"/>
+  <circle cx="64" cy="91" r="9" fill="#F5C451"/>
+</svg>

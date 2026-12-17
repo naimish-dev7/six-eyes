@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SIX-EYES // VISION OS</title>
+  <title>SIX-EYES // VISION OS v2</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link rel="alternate icon" type="image/png" href="./logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -328,6 +330,254 @@
       border-radius: 4px;
     }
 
+    /* Brand Logo */
+    .brand-logo {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.55));
+    }
+    .boot-logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      display: block;
+      filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.5));
+    }
+
+    /* Draggable & Corner-Resizable PiP Camera Window */
+    .pip-window {
+      position: absolute;
+      top: 66px;
+      right: 14px;
+      width: 168px;
+      height: 224px;
+      z-index: 25;
+      border-radius: 16px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      touch-action: none;
+    }
+    .pip-window.hidden-pip {
+      display: none;
+    }
+    .pip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 7px;
+      background: rgba(8, 10, 15, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: grab;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+    }
+    .pip-header:active { cursor: grabbing; }
+    .pip-presets {
+      display: flex;
+      gap: 3px;
+    }
+    .pip-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 8px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .pip-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 240, 255, 0.14);
+    }
+    .pip-video-wrap {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #050507;
+    }
+    video#pip-cam {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    video#pip-cam.mirrored {
+      transform: scaleX(-1);
+    }
+    .pip-resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 20px;
+      height: 20px;
+      cursor: nwse-resize;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 4px;
+      background: linear-gradient(135deg, transparent 50%, rgba(0, 240, 255, 0.45) 50%);
+      border-top-left-radius: 6px;
+    }
+
+    /* Interactive Frosted-Glass Gesture Guide Drawer */
+    .gesture-guide {
+      position: absolute;
+      left: 14px;
+      bottom: 92px;
+      width: min(320px, calc(100vw - 28px));
+      z-index: 26;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(12, 14, 20, 0.78);
+      border: 1px solid var(--border-bright);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .gesture-guide.collapsed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+    }
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .gesture-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .gesture-card.active-live {
+      border-color: var(--accent);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+    }
+    .gesture-ring-wrap {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gesture-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 34px;
+      height: 34px;
+      transform: rotate(-90deg);
+    }
+    .gesture-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 2.5;
+    }
+    .gesture-ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 88;
+      stroke-dashoffset: 88;
+      transition: stroke-dashoffset 0.08s linear;
+    }
+    .gesture-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--text);
+      animation: iconPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes iconPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .gesture-meta {
+      min-width: 0;
+    }
+    .gesture-name {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.06em;
+    }
+    .gesture-desc {
+      font-size: 9.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Collapsible Mini Debug & Telemetry Strip */
+    .debug-hud {
+      position: absolute;
+      top: 66px;
+      left: 14px;
+      z-index: 25;
+      width: min(265px, calc(100vw - 28px));
+      border-radius: 12px;
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      backdrop-filter: blur(14px);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--text);
+      overflow: hidden;
+    }
+    .debug-hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      background: rgba(0, 240, 255, 0.08);
+      cursor: pointer;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+    .debug-hud-body {
+      padding: 7px 9px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 10px;
+    }
+    .debug-hud.collapsed .debug-hud-body {
+      display: none;
+    }
+    .dbg-k { color: var(--muted); }
+    .dbg-v { color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dbg-v.warn { color: var(--gold); }
+    .dbg-v.err { color: var(--danger); }
+
     /* Start / Permission Overlay */
     #boot-overlay {
       position: absolute;
@@ -420,6 +670,7 @@
     <!-- Top Frosted Telemetry Pill -->
     <div class="top-bar">
       <div id="status-dot" class="status-dot"></div>
+      <img class="brand-logo" src="./logo.svg" alt="Six-Eyes" />
       <div class="brand-title">SIX-EYES // VISION OS</div>
       <div class="divider"></div>
       <div class="telemetry-readout">
@@ -430,6 +681,113 @@
     </div>
 
     <div id="toast">PLATE LOCKED</div>
+
+    <!-- Collapsible Mini Debug & Telemetry Strip -->
+    <div id="debug-hud" class="debug-hud collapsed">
+      <div id="debug-hud-toggle" class="debug-hud-header">
+        <span>TELEMETRY // DBG</span>
+        <span id="debug-hud-chevron">▼</span>
+      </div>
+      <div class="debug-hud-body">
+        <span class="dbg-k">FPS</span><span id="dbg-fps" class="dbg-v">00 (LIVE)</span>
+        <span class="dbg-k">CAM RES</span><span id="dbg-res" class="dbg-v">--</span>
+        <span class="dbg-k">HANDS</span><span id="dbg-hands" class="dbg-v">0</span>
+        <span class="dbg-k">GESTURE</span><span id="dbg-gesture" class="dbg-v">NONE</span>
+        <span class="dbg-k">ERROR</span><span id="dbg-err" class="dbg-v">NONE</span>
+      </div>
+    </div>
+
+    <!-- Draggable & Corner-Resizable PiP Camera Window -->
+    <div id="pip-window" class="pip-window">
+      <div id="pip-header" class="pip-header">
+        <div class="pip-presets">
+          <button class="pip-btn" data-size="mini">MINI</button>
+          <button class="pip-btn active" data-size="med">MED</button>
+          <button class="pip-btn" data-size="full">FULL</button>
+        </div>
+        <div class="pip-presets">
+          <button id="pip-flip" class="pip-btn" title="Flip Camera">↻</button>
+          <button id="pip-hide" class="pip-btn" title="Hide PiP">✕</button>
+        </div>
+      </div>
+      <div class="pip-video-wrap">
+        <video id="pip-cam" class="mirrored" playsinline autoplay muted></video>
+        <div id="pip-resize" class="pip-resize-handle" title="Drag to resize"></div>
+      </div>
+    </div>
+
+    <!-- Interactive Frosted-Glass Gesture Guide Drawer -->
+    <div id="gesture-guide" class="gesture-guide collapsed">
+      <div class="guide-header">
+        <span>GESTURE GUIDE // LIVE</span>
+        <button id="guide-close" class="pip-btn">CLOSE</button>
+      </div>
+      <div class="guide-grid">
+        <div id="card-flock" class="gesture-card">
+          <div class="gesture-ring-wrap">
+            <svg class="gesture-ring-svg" viewBox="0 0 34 34">
+              <circle class="gesture-ring-bg" cx="17" cy="17" r="14"></circle>
+              <circle id="ring-flock" class="gesture-ring-fg" cx="17" cy="17" r="14"></circle>
+            </svg>
+            <svg class="gesture-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 19c-4-4-8-6-8-10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 4-4 6-8 10Z"/>
+            </svg>
+          </div>
+          <div class="gesture-meta">
+            <div class="gesture-name">FLOCK</div>
+            <div class="gesture-desc">Palms Joined → Birds</div>
+          </div>
+        </div>
+
+        <div id="card-dissolve" class="gesture-card">
+          <div class="gesture-ring-wrap">
+            <svg class="gesture-ring-svg" viewBox="0 0 34 34">
+              <circle class="gesture-ring-bg" cx="17" cy="17" r="14"></circle>
+              <circle id="ring-dissolve" class="gesture-ring-fg" cx="17" cy="17" r="14"></circle>
+            </svg>
+            <svg class="gesture-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.9 4.9l2.8 2.8m8.6 8.6 2.8 2.8M2 12h4m12 0h4"/>
+            </svg>
+          </div>
+          <div class="gesture-meta">
+            <div class="gesture-name">DISSOLVE</div>
+            <div class="gesture-desc">Pinch-Snap → Embers</div>
+          </div>
+        </div>
+
+        <div id="card-wave" class="gesture-card">
+          <div class="gesture-ring-wrap">
+            <svg class="gesture-ring-svg" viewBox="0 0 34 34">
+              <circle class="gesture-ring-bg" cx="17" cy="17" r="14"></circle>
+              <circle id="ring-wave" class="gesture-ring-fg" cx="17" cy="17" r="14"></circle>
+            </svg>
+            <svg class="gesture-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 12h14m-5-5 5 5-5 5"/>
+            </svg>
+          </div>
+          <div class="gesture-meta">
+            <div class="gesture-name">WAVE</div>
+            <div class="gesture-desc">U/D/L/R → Scroll/Swipe</div>
+          </div>
+        </div>
+
+        <div id="card-palm" class="gesture-card">
+          <div class="gesture-ring-wrap">
+            <svg class="gesture-ring-svg" viewBox="0 0 34 34">
+              <circle class="gesture-ring-bg" cx="17" cy="17" r="14"></circle>
+              <circle id="ring-palm" class="gesture-ring-fg" cx="17" cy="17" r="14"></circle>
+            </svg>
+            <svg class="gesture-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 11V6a2 2 0 0 0-4 0v4m0-5a2 2 0 0 0-4 0v5m0-4a2 2 0 0 0-4 0v8a6 6 0 0 0 12 0v-3a2 2 0 0 0-2-2Z"/>
+            </svg>
+          </div>
+          <div class="gesture-meta">
+            <div class="gesture-name">PALM 1S</div>
+            <div class="gesture-desc">Open Hold → Home/Close</div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Gesture / Manual Trigger Strip -->
     <div class="gesture-hints">
@@ -445,6 +803,8 @@
     <div class="dock">
       <button id="btn-calibrate" class="dock-btn">CALIBRATE</button>
       <button id="btn-telemetry" class="dock-btn">TELEMETRY</button>
+      <button id="btn-guide" class="dock-btn">GUIDE</button>
+      <button id="btn-pip" class="dock-btn">PIP</button>
       <button id="btn-flip" class="dock-btn dock-icon-btn" title="Flip Camera" aria-label="Flip Camera">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -461,7 +821,8 @@
     <!-- Boot / Permission Overlay -->
     <div id="boot-overlay">
       <div class="boot-card">
-        <div class="boot-eyebrow">SPATIAL VISION CAM // v2.6</div>
+        <img class="boot-logo" src="./logo.svg" alt="Six-Eyes" />
+        <div class="boot-eyebrow">SPATIAL VISION CAM // v2.0</div>
         <h1 class="boot-title">SIX-EYES</h1>
         <p class="boot-sub">
           Lock a clean room plate with <b>CALIBRATE</b>, then join both palms for <b>FLOCK</b> or pinch-snap for <b>DISSOLVE</b> to vanish in real time.
@@ -487,18 +848,57 @@
       const btnStart = document.getElementById('btn-start');
       const btnCalibrate = document.getElementById('btn-calibrate');
       const btnTelemetry = document.getElementById('btn-telemetry');
+      const btnGuide = document.getElementById('btn-guide');
+      const btnPip = document.getElementById('btn-pip');
       const btnFlip = document.getElementById('btn-flip');
       const btnRec = document.getElementById('btn-rec');
       const chipFlock = document.getElementById('chip-flock');
       const chipDissolve = document.getElementById('chip-dissolve');
 
-      // Offscreen canvases for plate locking and segmentation compositing
+      // PiP, Gesture Guide, & Debug HUD elements
+      const pipWindow = document.getElementById('pip-window');
+      const pipHeader = document.getElementById('pip-header');
+      const pipCam = document.getElementById('pip-cam');
+      const pipFlip = document.getElementById('pip-flip');
+      const pipHide = document.getElementById('pip-hide');
+      const pipResize = document.getElementById('pip-resize');
+      const pipPresetBtns = document.querySelectorAll('.pip-btn[data-size]');
+
+      const gestureGuide = document.getElementById('gesture-guide');
+      const guideClose = document.getElementById('guide-close');
+      const cards = {
+        flock: document.getElementById('card-flock'),
+        dissolve: document.getElementById('card-dissolve'),
+        wave: document.getElementById('card-wave'),
+        palm: document.getElementById('card-palm')
+      };
+      const rings = {
+        flock: document.getElementById('ring-flock'),
+        dissolve: document.getElementById('ring-dissolve'),
+        wave: document.getElementById('ring-wave'),
+        palm: document.getElementById('ring-palm')
+      };
+
+      const debugHud = document.getElementById('debug-hud');
+      const debugHudToggle = document.getElementById('debug-hud-toggle');
+      const debugHudChevron = document.getElementById('debug-hud-chevron');
+      const dbgFps = document.getElementById('dbg-fps');
+      const dbgRes = document.getElementById('dbg-res');
+      const dbgHands = document.getElementById('dbg-hands');
+      const dbgGesture = document.getElementById('dbg-gesture');
+      const dbgErr = document.getElementById('dbg-err');
+
+      // Offscreen canvases for plate locking, segmentation compositing, and 320x240 MediaPipe cap
       const plateCanvas = document.createElement('canvas');
       const plateCtx = plateCanvas.getContext('2d');
       const workCanvas = document.createElement('canvas');
       const workCtx = workCanvas.getContext('2d');
       const maskCanvas = document.createElement('canvas');
       const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+      const visionCanvas = document.createElement('canvas');
+      visionCanvas.width = 320;
+      visionCanvas.height = 240;
+      const visionCtx = visionCanvas.getContext('2d', { willReadFrequently: false });
 
       // App State
       let facingMode = 'user';
@@ -511,6 +911,7 @@
       let latestHands = [];
       let isProcessingVision = false;
       let running = false;
+      let visionFrameSkip = 0;
 
       // Calibration countdown state
       let calibratingTimer = null;
@@ -520,6 +921,10 @@
       let lastTriggerTime = 0;
       const TRIGGER_COOLDOWN_MS = 1400;
       let pinchState = { active: false, pinchedAt: 0 };
+      let palmHoldStart = 0;
+      let lastWrist = { x: null, y: null, t: 0 };
+      let lastGestureLabel = 'NONE';
+      const cardFlashTimers = {};
 
       // Particles
       let particles = [];
@@ -528,6 +933,8 @@
       // FPS tracking
       let frameCount = 0;
       let lastFpsTick = performance.now();
+      let currentFps = 30;
+      let fpsMeasured = false;
 
       // MediaRecorder state
       let mediaRecorder = null;
@@ -726,7 +1133,14 @@
         return pts;
       }
 
+      function fxAllowed() {
+        if (calibratingTimer !== null) return false;
+        if (fpsMeasured && currentFps < 18) return false;
+        return true;
+      }
+
       function spawnFlockBurst() {
+        if (!fxAllowed()) return;
         const pts = sampleSilhouettePoints(115);
         for (const p of pts) {
           const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
@@ -748,6 +1162,7 @@
       }
 
       function spawnDissolveBurst() {
+        if (!fxAllowed()) return;
         const pts = sampleSilhouettePoints(680);
         for (const p of pts) {
           particles.push({
@@ -805,6 +1220,10 @@
       }
 
       function updateAndDrawParticles(timeSec) {
+        if (!fxAllowed()) {
+          if (particles.length) particles.length = 0;
+          return;
+        }
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.life -= p.decay;
@@ -928,21 +1347,70 @@
         ctx.restore();
       }
 
+      function reportDebugError(msg) {
+        if (!dbgErr) return;
+        dbgErr.textContent = String(msg).slice(0, 48);
+        dbgErr.classList.add('err');
+      }
+      window.addEventListener('error', (e) => reportDebugError(e.message || 'JS Error'));
+      window.addEventListener('unhandledrejection', (e) => reportDebugError(e.reason?.message || e.reason || 'Promise Error'));
+
+      function setCardProgress(key, progress01, active) {
+        const ring = rings[key];
+        const card = cards[key];
+        if (!ring || !card) return;
+        const clamped = Math.max(0, Math.min(1, progress01));
+        ring.style.strokeDashoffset = String(88 * (1 - clamped));
+        if (active) {
+          card.classList.add('active-live');
+        } else if (!cardFlashTimers[key]) {
+          card.classList.remove('active-live');
+        }
+      }
+
+      function flashGestureCard(key, label) {
+        lastGestureLabel = label;
+        if (dbgGesture) dbgGesture.textContent = label;
+        const card = cards[key];
+        const ring = rings[key];
+        if (!card || !ring) return;
+        ring.style.strokeDashoffset = '0';
+        card.classList.add('active-live');
+        clearTimeout(cardFlashTimers[key]);
+        cardFlashTimers[key] = setTimeout(() => {
+          cardFlashTimers[key] = null;
+          card.classList.remove('active-live');
+          ring.style.strokeDashoffset = '88';
+        }, 700);
+      }
+
       function evaluateGestures(hands) {
+        if (dbgHands) dbgHands.textContent = String(hands ? hands.length : 0);
         if (!hands || hands.length === 0) {
           palmsJoinedFrames = 0;
+          palmHoldStart = 0;
+          lastWrist = { x: null, y: null, t: 0 };
+          setCardProgress('flock', 0, false);
+          setCardProgress('dissolve', 0, false);
+          setCardProgress('wave', 0, false);
+          setCardProgress('palm', 0, false);
           return;
         }
+
+        const now = performance.now();
 
         // 1. Palms Joined -> FLOCK
         if (hands.length >= 2) {
           const h1 = hands[0][9];
           const h2 = hands[1][9];
           const dist = Math.hypot(h1.x - h2.x, h1.y - h2.y);
+          const prox = Math.max(0, Math.min(1, (0.28 - dist) / 0.14));
+          setCardProgress('flock', prox, dist < 0.16);
           if (dist < 0.14) {
             palmsJoinedFrames++;
             if (palmsJoinedFrames >= 4) {
               palmsJoinedFrames = 0;
+              flashGestureCard('flock', 'FLOCK');
               triggerVanishToggle('FLOCK');
               return;
             }
@@ -951,15 +1419,19 @@
           }
         } else {
           palmsJoinedFrames = 0;
+          setCardProgress('flock', 0, false);
         }
 
         // 2. Pinch-Snap -> DISSOLVE
-        const now = performance.now();
+        let anyPinching = false;
         for (const hand of hands) {
           const thumb = hand[4];
           const index = hand[8];
           const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+          const pinchProg = Math.max(0, Math.min(1, (0.10 - pinchDist) / 0.058));
           if (pinchDist < 0.042) {
+            anyPinching = true;
+            setCardProgress('dissolve', 1, true);
             if (!pinchState.active) {
               pinchState.active = true;
               pinchState.pinchedAt = now;
@@ -968,18 +1440,70 @@
             const heldMs = now - pinchState.pinchedAt;
             pinchState.active = false;
             if (heldMs < 480) {
+              flashGestureCard('dissolve', 'DISSOLVE');
               triggerVanishToggle('DISSOLVE');
               return;
             }
+          } else if (!anyPinching) {
+            setCardProgress('dissolve', pinchProg * 0.6, false);
           }
         }
+
+        // 3. Open Palm Hold (1s) -> Home / Close Guide or Reappear
+        const primary = hands[0];
+        const indexUp = primary[8].y < primary[6].y - 0.03;
+        const middleUp = primary[12].y < primary[10].y - 0.03;
+        const ringUp = primary[16].y < primary[14].y - 0.03;
+        const pinkyUp = primary[20].y < primary[18].y - 0.03;
+        if (indexUp && middleUp && ringUp && pinkyUp && !pinchState.active) {
+          if (palmHoldStart === 0) palmHoldStart = now;
+          const elapsed = now - palmHoldStart;
+          const prog = Math.min(1, elapsed / 1000);
+          setCardProgress('palm', prog, elapsed > 120);
+          if (elapsed >= 1000 && now - lastTriggerTime > TRIGGER_COOLDOWN_MS) {
+            palmHoldStart = 0;
+            lastTriggerTime = now;
+            flashGestureCard('palm', 'PALM HOME');
+            if (!gestureGuide.classList.contains('collapsed')) {
+              gestureGuide.classList.add('collapsed');
+              btnGuide.classList.remove('active');
+            } else if (vanished) {
+              vanished = false;
+              updateHUD();
+              playSound('reappear');
+            }
+            showToast('PALM HOLD // HOME');
+            return;
+          }
+        } else {
+          palmHoldStart = 0;
+          setCardProgress('palm', 0, false);
+        }
+
+        // 4. Wave Up/Down/Left/Right -> Scroll / Swipe
+        const wrist = primary[0];
+        if (lastWrist.x !== null && now - lastWrist.t < 240 && now - lastTriggerTime > 750) {
+          const dx = (facingMode === 'user' ? (lastWrist.x - wrist.x) : (wrist.x - lastWrist.x));
+          const dy = wrist.y - lastWrist.y;
+          const speed = Math.hypot(dx, dy);
+          setCardProgress('wave', Math.min(1, speed / 0.14), speed > 0.08);
+          if (speed > 0.14) {
+            lastTriggerTime = now;
+            const dir = Math.abs(dx) > Math.abs(dy)
+              ? (dx > 0 ? 'RIGHT' : 'LEFT')
+              : (dy > 0 ? 'DOWN' : 'UP');
+            flashGestureCard('wave', `WAVE ${dir}`);
+            showToast(`WAVE ${dir}`);
+          }
+        }
+        lastWrist = { x: wrist.x, y: wrist.y, t: now };
       }
 
-      // MediaPipe Setup
+      // MediaPipe Setup (lightweight landmark tracking first)
       const selfieSegmentation = new SelfieSegmentation({
         locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
       });
-      selfieSegmentation.setOptions({ modelSelection: 1, selfieMode: false });
+      selfieSegmentation.setOptions({ modelSelection: 0, selfieMode: false });
       selfieSegmentation.onResults((res) => {
         latestMask = res.segmentationMask;
       });
@@ -989,9 +1513,9 @@
       });
       hands.setOptions({
         maxNumHands: 2,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.65,
-        minTrackingConfidence: 0.6
+        modelComplexity: 0,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.55
       });
       hands.onResults((res) => {
         latestHands = res.multiHandLandmarks || [];
@@ -1003,9 +1527,30 @@
         if (video.readyState >= 2 && !isProcessingVision) {
           isProcessingVision = true;
           try {
-            await selfieSegmentation.send({ image: video });
-            await hands.send({ image: video });
-          } catch (_) {}
+            const vw = video.videoWidth || 320;
+            const vh = video.videoHeight || 240;
+            const scale = Math.min(320 / vw, 240 / vh, 1);
+            const tw = Math.max(160, Math.round(vw * scale));
+            const th = Math.max(120, Math.round(vh * scale));
+            if (visionCanvas.width !== tw || visionCanvas.height !== th) {
+              visionCanvas.width = tw;
+              visionCanvas.height = th;
+            }
+            visionCtx.drawImage(video, 0, 0, tw, th);
+
+            // Lightweight landmark tracking first; never queue up inference
+            await hands.send({ image: visionCanvas });
+
+            // Only run segmentation when vanished & plate locked, skipping frames if FPS < 18
+            if (vanished && plateLocked) {
+              visionFrameSkip = (visionFrameSkip + 1) % 2;
+              if (!fpsMeasured || currentFps >= 18 || visionFrameSkip === 0) {
+                await selfieSegmentation.send({ image: visionCanvas });
+              }
+            }
+          } catch (err) {
+            reportDebugError(err?.message || 'MediaPipe Error');
+          }
           isProcessingVision = false;
         }
         requestAnimationFrame(processVisionLoop);
@@ -1017,11 +1562,20 @@
         const h = stage.height;
         const mirror = facingMode === 'user';
 
-        // FPS counter
+        // FPS counter + Debug HUD update
         frameCount++;
         if (now - lastFpsTick >= 500) {
-          const fps = Math.round((frameCount * 1000) / (now - lastFpsTick));
-          fpsLabel.textContent = `${String(fps).padStart(2, '0')} FPS`;
+          currentFps = Math.round((frameCount * 1000) / (now - lastFpsTick));
+          fpsMeasured = true;
+          fpsLabel.textContent = `${String(currentFps).padStart(2, '0')} FPS`;
+          if (dbgFps) {
+            const lowFps = currentFps < 18;
+            dbgFps.textContent = lowFps ? `${currentFps} FPS (FX PAUSED)` : `${currentFps} FPS`;
+            dbgFps.classList.toggle('warn', lowFps);
+          }
+          if (dbgRes && video.videoWidth) {
+            dbgRes.textContent = `${video.videoWidth}x${video.videoHeight} · MP ${visionCanvas.width}x${visionCanvas.height}`;
+          }
           frameCount = 0;
           lastFpsTick = now;
           if (isRecording) updateHUD();
@@ -1082,8 +1636,122 @@
         });
         currentStream = stream;
         video.srcObject = stream;
+        pipCam.srcObject = stream;
+        pipCam.classList.toggle('mirrored', facingMode === 'user');
         await video.play();
+        await pipCam.play().catch(() => {});
+        if (dbgRes && video.videoWidth) {
+          dbgRes.textContent = `${video.videoWidth}x${video.videoHeight} · MP ${visionCanvas.width}x${visionCanvas.height}`;
+        }
       }
+
+      async function flipCamera() {
+        ensureAudio();
+        playSound('click');
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        plateLocked = false;
+        vanished = false;
+        try {
+          await startCamera();
+          updateHUD();
+          showToast(facingMode === 'user' ? 'FRONT OPTICS' : 'REAR OPTICS');
+        } catch (err) {
+          reportDebugError(err?.message || 'Camera Flip Error');
+        }
+      }
+
+      // PiP Drag, Corner Resize, Presets & Toggles
+      (() => {
+        let dragging = false, resizing = false;
+        let startX = 0, startY = 0, origLeft = 0, origTop = 0, origW = 0, origH = 0;
+
+        pipHeader.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          pipHeader.setPointerCapture(e.pointerId);
+          const rect = pipWindow.getBoundingClientRect();
+          pipWindow.style.right = 'auto';
+          pipWindow.style.left = `${rect.left}px`;
+          pipWindow.style.top = `${rect.top}px`;
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = rect.left;
+          origTop = rect.top;
+        });
+
+        pipResize.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          resizing = true;
+          pipResize.setPointerCapture(e.pointerId);
+          const rect = pipWindow.getBoundingClientRect();
+          startX = e.clientX;
+          startY = e.clientY;
+          origW = rect.width;
+          origH = rect.height;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (dragging) {
+            const maxLeft = Math.max(8, window.innerWidth - pipWindow.offsetWidth - 8);
+            const maxTop = Math.max(8, window.innerHeight - pipWindow.offsetHeight - 8);
+            const nx = Math.max(8, Math.min(maxLeft, origLeft + (e.clientX - startX)));
+            const ny = Math.max(8, Math.min(maxTop, origTop + (e.clientY - startY)));
+            pipWindow.style.left = `${nx}px`;
+            pipWindow.style.top = `${ny}px`;
+          } else if (resizing) {
+            const nw = Math.max(108, Math.min(340, origW + (e.clientX - startX)));
+            const nh = Math.max(140, Math.min(440, origH + (e.clientY - startY)));
+            pipWindow.style.width = `${nw}px`;
+            pipWindow.style.height = `${nh}px`;
+            pipPresetBtns.forEach((b) => b.classList.remove('active'));
+          }
+        });
+
+        window.addEventListener('pointerup', () => {
+          dragging = false;
+          resizing = false;
+        });
+
+        const PRESETS = {
+          mini: { w: 112, h: 150 },
+          med: { w: 168, h: 224 },
+          full: { w: 268, h: 356 }
+        };
+        pipPresetBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS[btn.dataset.size];
+            if (!p) return;
+            pipWindow.style.width = `${p.w}px`;
+            pipWindow.style.height = `${p.h}px`;
+            pipPresetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
+        pipFlip.addEventListener('click', flipCamera);
+        pipHide.addEventListener('click', () => {
+          pipWindow.classList.add('hidden-pip');
+          btnPip.classList.remove('active');
+        });
+        btnPip.classList.add('active');
+        btnPip.addEventListener('click', () => {
+          const hidden = pipWindow.classList.toggle('hidden-pip');
+          btnPip.classList.toggle('active', !hidden);
+        });
+      })();
+
+      // Gesture Guide & Debug HUD Toggles
+      btnGuide.addEventListener('click', () => {
+        const collapsed = gestureGuide.classList.toggle('collapsed');
+        btnGuide.classList.toggle('active', !collapsed);
+      });
+      guideClose.addEventListener('click', () => {
+        gestureGuide.classList.add('collapsed');
+        btnGuide.classList.remove('active');
+      });
+      debugHudToggle.addEventListener('click', () => {
+        const collapsed = debugHud.classList.toggle('collapsed');
+        debugHudChevron.textContent = collapsed ? '▼' : '▲';
+      });
 
       // Button Handlers
       btnStart.addEventListener('click', async () => {
@@ -1141,16 +1809,7 @@
         showToast(telemetryOn ? 'TELEMETRY HUD ON' : 'TELEMETRY HUD OFF');
       });
 
-      btnFlip.addEventListener('click', async () => {
-        ensureAudio();
-        playSound('click');
-        facingMode = facingMode === 'user' ? 'environment' : 'user';
-        plateLocked = false;
-        vanished = false;
-        await startCamera();
-        updateHUD();
-        showToast(facingMode === 'user' ? 'FRONT OPTICS' : 'REAR OPTICS');
-      });
+      btnFlip.addEventListener('click', flipCamera);
 
       chipFlock.addEventListener('click', () => triggerVanishToggle('FLOCK'));
       chipDissolve.addEventListener('click', () => triggerVanishToggle('DISSOLVE'));

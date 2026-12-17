@@ -1,27 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="86dp"
-    android:layout_height="114dp"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bubbleRoot"
+    android:layout_width="132dp"
+    android:layout_height="176dp"
     android:background="@drawable/bubble_bg"
-    android:orientation="vertical"
     android:padding="4dp">
 
-    <androidx.camera.view.PreviewView
-        android:id="@+id/bubblePreview"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
+        <!-- Top Lock / Minimize Pill Controls -->
+        <LinearLayout
+            android:id="@+id/bubbleTopBar"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="2dp">
+
+            <TextView
+                android:id="@+id/btnLock"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="UNLOCKED"
+                android:textColor="#00F0FF"
+                android:textSize="8sp"
+                android:fontFamily="monospace" />
+
+            <TextView
+                android:id="@+id/btnMinimize"
+                android:layout_width="24dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="—"
+                android:textColor="#F5C451"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:fontFamily="monospace" />
+        </LinearLayout>
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/bubblePreview"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/bubbleStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="3dp"
+            android:paddingBottom="2dp"
+            android:text="6-EYES // READY"
+            android:textColor="#00F0FF"
+            android:textSize="8.5sp"
+            android:fontFamily="monospace"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <!-- Bottom-right drag-resize handle -->
     <TextView
-        android:id="@+id/bubbleStatus"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingTop="3dp"
-        android:paddingBottom="2dp"
-        android:text="6-EYES"
+        android:id="@+id/resizeHandle"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="bottom|end"
+        android:gravity="bottom|end"
+        android:padding="2dp"
+        android:text="◢"
         android:textColor="#00F0FF"
-        android:textSize="9sp"
-        android:fontFamily="monospace"
-        android:maxLines="1" />
-</LinearLayout>
+        android:textSize="10sp" />
+</FrameLayout>

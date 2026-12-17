@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:letterSpacing="0.14"
-            android:text="SIX-EYES // BRIDGE"
+            android:text="SIX-EYES // BRIDGE v2.0"
             android:textColor="#00F0FF"
             android:textSize="12sp" />
 
@@ -28,15 +28,48 @@
             android:textSize="26sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/statusText"
+        <!-- Explicit Funtouch OS Permission & Service Status Pills -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:fontFamily="monospace"
-            android:text="Checking permissions..."
-            android:textColor="#9CA3AF"
-            android:textSize="12sp" />
+            android:layout_marginTop="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pillCamera"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="monospace"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="CAMERA PERMISSION: CHECKING..."
+                android:textColor="#F5F5F7"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/pillOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:fontFamily="monospace"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="OVERLAY PERMISSION: CHECKING..."
+                android:textColor="#F5F5F7"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/pillAccessibility"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="ACCESSIBILITY SERVICE: CHECKING..."
+                android:textColor="#F5F5F7"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCamera"
@@ -72,7 +105,7 @@
             android:layout_marginTop="24dp"
             android:fontFamily="monospace"
             android:lineSpacingExtra="5dp"
-            android:text="GESTURE MAP:\n• WAVE UP/DOWN/LEFT/RIGHT → Scroll / Swipe\n• PINCH → Tap at mapped fingertip\n• OPEN PALM HOLD → Home\n• TWO-FINGER FLICK → Back / Media Skip"
+            android:text="GESTURE MAP:\n• WAVE UP/DOWN/LEFT/RIGHT → Scroll / Swipe\n• PINCH → Tap at mapped fingertip\n• OPEN PALM HOLD (1s) → Home\n• TWO-FINGER FLICK → Back / Media Skip"
             android:textColor="#8E929B"
             android:textSize="12sp" />
     </LinearLayout>

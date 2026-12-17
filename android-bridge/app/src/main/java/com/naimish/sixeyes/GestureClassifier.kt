@@ -53,11 +53,11 @@ class GestureClassifier {
             wasPinching = false
         }
 
-        // 2. Open Palm Hold -> GLOBAL_ACTION_HOME
+        // 2. Open Palm Hold (1s) -> GLOBAL_ACTION_HOME
         if (indexUp && middleUp && ringUp && pinkyUp) {
             if (palmHoldStart == 0L) {
                 palmHoldStart = nowMs
-            } else if (nowMs - palmHoldStart > 680L && nowMs - lastActionAt > 1200L) {
+            } else if (nowMs - palmHoldStart >= 1000L && nowMs - lastActionAt > 1200L) {
                 palmHoldStart = 0L
                 lastActionAt = nowMs
                 return RecognizedGesture.OpenPalmHome

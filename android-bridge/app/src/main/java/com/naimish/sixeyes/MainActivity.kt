@@ -3,6 +3,8 @@ package com.naimish.sixeyes
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -14,7 +16,9 @@ import com.google.android.material.button.MaterialButton
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var statusText: TextView
+    private lateinit var pillCamera: TextView
+    private lateinit var pillOverlay: TextView
+    private lateinit var pillAccessibility: TextView
     private lateinit var btnToggleBubble: MaterialButton
 
     private val camPermLauncher = registerForActivityResult(
@@ -25,7 +29,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        statusText = findViewById(R.id.statusText)
+        pillCamera = findViewById(R.id.pillCamera)
+        pillOverlay = findViewById(R.id.pillOverlay)
+        pillAccessibility = findViewById(R.id.pillAccessibility)
         btnToggleBubble = findViewById(R.id.btnToggleBubble)
 
         findViewById<MaterialButton>(R.id.btnCamera).setOnClickListener {
@@ -60,6 +66,19 @@ class MainActivity : AppCompatActivity() {
         refreshStatus()
     }
 
+    private fun stylePill(pill: TextView, ok: Boolean, label: String, okState: String, failState: String) {
+        val accent = if (ok) Color.parseColor("#30D158") else Color.parseColor("#FF3B4E")
+        val fill = if (ok) Color.parseColor("#1430D158") else Color.parseColor("#18FF3B4E")
+        pill.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 24f
+            setColor(fill)
+            setStroke(2, accent)
+        }
+        pill.setTextColor(accent)
+        pill.text = "● $label: ${if (ok) okState else failState}"
+    }
+
     private fun refreshStatus() {
         val camOk = ContextCompat.checkSelfPermission(
             this,
@@ -68,11 +87,9 @@ class MainActivity : AppCompatActivity() {
         val overlayOk = Settings.canDrawOverlays(this)
         val accOk = SixEyesAccessibilityService.instance != null
 
-        statusText.text = buildString {
-            append("CAMERA: ${if (camOk) "OK" else "MISSING"}\n")
-            append("OVERLAY: ${if (overlayOk) "OK" else "MISSING"}\n")
-            append("ACCESSIBILITY: ${if (accOk) "CONNECTED" else "DISABLED"}")
-        }
+        stylePill(pillCamera, camOk, "CAMERA PERMISSION", "GRANTED", "MISSING")
+        stylePill(pillOverlay, overlayOk, "OVERLAY PERMISSION", "GRANTED", "MISSING")
+        stylePill(pillAccessibility, accOk, "ACCESSIBILITY SERVICE", "ACTIVE", "DISABLED (REQUIRED FOR GESTURES)")
 
         btnToggleBubble.isEnabled = camOk && overlayOk
         btnToggleBubble.text = if (FloatingVisionService.isRunning) {
