@@ -22,9 +22,18 @@ class SixEyesAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        BankShield.load(this)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Minimal footprint: only inspect package name on window state change for banking auto-hide
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString().orEmpty()
+            if (pkg.isNotEmpty()) {
+                BankShield.onForegroundPackageChanged(this, pkg)
+            }
+        }
+    }
 
     override fun onInterrupt() = Unit
 
@@ -34,6 +43,7 @@ class SixEyesAccessibilityService : AccessibilityService() {
     }
 
     fun performSwipe(direction: SwipeDirection) {
+        if (BankShield.isPaused) return
         val dm = resources.displayMetrics
         val w = dm.widthPixels.toFloat()
         val h = dm.heightPixels.toFloat()
@@ -63,6 +73,7 @@ class SixEyesAccessibilityService : AccessibilityService() {
     }
 
     fun performTap(normX: Float, normY: Float) {
+        if (BankShield.isPaused) return
         val dm = resources.displayMetrics
         val x = (normX.coerceIn(0.02f, 0.98f)) * dm.widthPixels
         val y = (normY.coerceIn(0.02f, 0.98f)) * dm.heightPixels
@@ -73,10 +84,12 @@ class SixEyesAccessibilityService : AccessibilityService() {
     }
 
     fun performHome() {
+        if (BankShield.isPaused) return
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     fun performBackOrMediaSkip(mediaSkip: Boolean = false) {
+        if (BankShield.isPaused) return
         if (mediaSkip) {
             val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             if (am != null && am.isMusicActive) {

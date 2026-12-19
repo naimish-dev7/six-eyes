@@ -3,12 +3,17 @@ package com.naimish.sixeyes
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Size
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -28,12 +33,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 class FloatingVisionService : LifecycleService() {
@@ -42,19 +49,48 @@ class FloatingVisionService : LifecycleService() {
         @Volatile
         var isRunning = false
             private set
+
+        @Volatile
+        var activeDelegateLabel: String = "INIT"
+            private set
+
+        @Volatile
+        var onGestureTriggered: ((String) -> Unit)? = null
+
         private const val CHANNEL_ID = "six_eyes_bridge"
         private const val NOTIF_ID = 601
+        const val ACTION_TOGGLE_BANK_MODE = "com.naimish.sixeyes.ACTION_TOGGLE_BANK_MODE"
+        const val ACTION_PAUSE_BANK_MODE = "com.naimish.sixeyes.ACTION_PAUSE_BANK_MODE"
+        const val ACTION_RESUME_BANK_MODE = "com.naimish.sixeyes.ACTION_RESUME_BANK_MODE"
+
+        private var activeInstance: FloatingVisionService? = null
+
+        fun pauseForBanking(context: Context) {
+            val svc = activeInstance
+            if (svc != null) {
+                svc.applyBankModeState(paused = true)
+            }
+        }
+
+        fun resumeFromBanking(context: Context) {
+            val svc = activeInstance
+            if (svc != null) {
+                svc.applyBankModeState(paused = false)
+            }
+        }
     }
 
     private lateinit var windowManager: WindowManager
     private lateinit var bubbleParams: WindowManager.LayoutParams
     private var bubbleView: View? = null
     private var previewView: PreviewView? = null
+    private var handOverlay: HandLandmarkOverlayView? = null
     private var statusLabel: TextView? = null
     private var btnLock: TextView? = null
     private var btnMinimize: TextView? = null
     private var resizeHandle: View? = null
 
+    private var cameraProvider: ProcessCameraProvider? = null
     private lateinit var cameraExecutor: ExecutorService
     private var handLandmarker: HandLandmarker? = null
     private val classifier = GestureClassifier()
@@ -63,29 +99,78 @@ class FloatingVisionService : LifecycleService() {
 
     private var isLocked = false
     private var isMinimized = false
+    private var isBubbleAttached = false
     private var savedWidthPx = 0
     private var savedHeightPx = 0
     private var fpsFrames = 0
     private var lastFpsTick = System.currentTimeMillis()
     private var currentFps = 0
+    private var lastGestureBannerUntil = 0L
+    private var lastGestureLabel = ""
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        activeInstance = this
+        BankShield.load(this)
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         cameraExecutor = Executors.newSingleThreadExecutor()
+
         startForegroundNotification()
         setupHandLandmarker()
-        setupFloatingBubble()
-        startCamera()
+
+        if (!BankShield.isPaused && Settings.canDrawOverlays(this)) {
+            setupFloatingBubble()
+            startCamera()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        when (intent?.action) {
+            ACTION_TOGGLE_BANK_MODE -> BankShield.toggle(this)
+            ACTION_PAUSE_BANK_MODE -> BankShield.setPausedManual(this, true)
+            ACTION_RESUME_BANK_MODE -> BankShield.setPausedManual(this, false)
+        }
         return START_STICKY
     }
 
     private fun dpToPx(dp: Int): Int =
         (dp * resources.displayMetrics.density).roundToInt()
+
+    private fun buildNotification(): Notification {
+        val paused = BankShield.isPaused
+        val openIntent = PendingIntent.getActivity(
+            this,
+            610,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val bankToggleIntent = PendingIntent.getService(
+            this,
+            611,
+            Intent(this, FloatingVisionService::class.java).setAction(ACTION_TOGGLE_BANK_MODE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val actionLabel = if (paused) "RESUME SIX-EYES" else "PAUSE FOR BANKING"
+        val title = if (paused) "Six-Eyes Paused (Bank-Safe)" else "Six-Eyes Bridge Active ($activeDelegateLabel)"
+        val text = if (paused) {
+            "Overlay, camera & gestures halted for banking/UPI."
+        } else {
+            "Tracking @ 256×192 · Tap action to pause for banking."
+        }
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(openIntent)
+            .addAction(0, actionLabel, bankToggleIntent)
+            .build()
+    }
 
     private fun startForegroundNotification() {
         val nm = getSystemService(NotificationManager::class.java)
@@ -97,51 +182,85 @@ class FloatingVisionService : LifecycleService() {
             )
             nm.createNotificationChannel(ch)
         }
-        val notif: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Six-Eyes Bridge Active")
-            .setContentText("Spatial hand gesture control running (320x240)")
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setOngoing(true)
-            .build()
-        startForeground(NOTIF_ID, notif)
+        startForeground(NOTIF_ID, buildNotification())
     }
 
-    private fun setupHandLandmarker() {
-        try {
-            val baseOptions = BaseOptions.builder()
-                .setModelAssetPath("hand_landmarker.task")
-                .build()
+    private fun refreshNotification() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm?.notify(NOTIF_ID, buildNotification())
+    }
 
-            val options = HandLandmarker.HandLandmarkerOptions.builder()
-                .setBaseOptions(baseOptions)
-                .setRunningMode(RunningMode.LIVE_STREAM)
-                .setNumHands(1)
-                .setMinHandDetectionConfidence(0.6f)
-                .setMinTrackingConfidence(0.6f)
-                .setResultListener { result, _ -> onHandResult(result) }
-                .setErrorListener { err ->
-                    isAnalyzing.set(false)
-                    mainHandler.post { statusLabel?.text = "MP ERR: ${err.message?.take(14)}" }
+    private fun applyBankModeState(paused: Boolean) {
+        mainHandler.post {
+            if (paused) {
+                classifier.reset()
+                isAnalyzing.set(false)
+                stopCamera()
+                removeFloatingBubble()
+            } else {
+                if (!isBubbleAttached && Settings.canDrawOverlays(this)) {
+                    setupFloatingBubble()
                 }
-                .build()
-
-            handLandmarker = HandLandmarker.createFromOptions(this, options)
-        } catch (t: Throwable) {
-            mainHandler.post { statusLabel?.text = "INIT ERR: ${t.message?.take(14)}" }
+                startCamera()
+            }
+            refreshNotification()
         }
     }
 
+    private fun createLandmarkerWithDelegate(delegate: Delegate): HandLandmarker {
+        val baseOptions = BaseOptions.builder()
+            .setModelAssetPath("hand_landmarker.task")
+            .setDelegate(delegate)
+            .build()
+
+        val options = HandLandmarker.HandLandmarkerOptions.builder()
+            .setBaseOptions(baseOptions)
+            .setRunningMode(RunningMode.LIVE_STREAM)
+            .setNumHands(1)
+            .setMinHandDetectionConfidence(0.35f)
+            .setMinHandPresenceConfidence(0.35f)
+            .setMinTrackingConfidence(0.35f)
+            .setResultListener { result, _ -> onHandResult(result) }
+            .setErrorListener { err ->
+                isAnalyzing.set(false)
+                mainHandler.post { statusLabel?.text = "MP: ${err.message?.take(14)}" }
+            }
+            .build()
+
+        return HandLandmarker.createFromOptions(this, options)
+    }
+
+    private fun setupHandLandmarker() {
+        handLandmarker = try {
+            val gpu = createLandmarkerWithDelegate(Delegate.GPU)
+            activeDelegateLabel = "GPU"
+            gpu
+        } catch (_: Throwable) {
+            try {
+                val cpu = createLandmarkerWithDelegate(Delegate.CPU)
+                activeDelegateLabel = "CPU"
+                cpu
+            } catch (t: Throwable) {
+                activeDelegateLabel = "ERR"
+                mainHandler.post { statusLabel?.text = "INIT ERR: ${t.message?.take(12)}" }
+                null
+            }
+        }
+        refreshNotification()
+    }
+
     private fun setupFloatingBubble() {
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        if (isBubbleAttached) return
         val view = LayoutInflater.from(this).inflate(R.layout.floating_bubble, null)
         previewView = view.findViewById(R.id.bubblePreview)
+        handOverlay = view.findViewById(R.id.handOverlay)
         statusLabel = view.findViewById(R.id.bubbleStatus)
         btnLock = view.findViewById(R.id.btnLock)
         btnMinimize = view.findViewById(R.id.btnMinimize)
         resizeHandle = view.findViewById(R.id.resizeHandle)
 
-        val initW = dpToPx(132)
-        val initH = dpToPx(176)
+        val initW = if (savedWidthPx > 0) savedWidthPx else dpToPx(136)
+        val initH = if (savedHeightPx > 0) savedHeightPx else dpToPx(182)
         savedWidthPx = initW
         savedHeightPx = initH
 
@@ -175,22 +294,26 @@ class FloatingVisionService : LifecycleService() {
         // Minimize / Restore pill
         btnMinimize?.setOnClickListener {
             isMinimized = !isMinimized
+            val container = view.findViewById<View>(R.id.bubblePreviewContainer)
             if (isMinimized) {
                 savedWidthPx = bubbleParams.width
                 savedHeightPx = bubbleParams.height
-                previewView?.visibility = View.GONE
+                container?.visibility = View.GONE
                 resizeHandle?.visibility = View.GONE
                 btnMinimize?.text = "□"
-                bubbleParams.width = dpToPx(124)
+                bubbleParams.width = dpToPx(126)
                 bubbleParams.height = dpToPx(52)
             } else {
-                previewView?.visibility = View.VISIBLE
+                container?.visibility = View.VISIBLE
                 resizeHandle?.visibility = if (isLocked) View.GONE else View.VISIBLE
                 btnMinimize?.text = "—"
                 bubbleParams.width = savedWidthPx.coerceIn(minW, maxW)
                 bubbleParams.height = savedHeightPx.coerceIn(minH, maxH)
             }
-            windowManager.updateViewLayout(view, bubbleParams)
+            try {
+                if (view.isAttachedToWindow) windowManager.updateViewLayout(view, bubbleParams)
+            } catch (_: Throwable) {
+            }
         }
 
         // Corner drag-resize handle
@@ -215,7 +338,10 @@ class FloatingVisionService : LifecycleService() {
                         bubbleParams.height = (startH + (event.rawY - touchY).roundToInt()).coerceIn(minH, maxH)
                         savedWidthPx = bubbleParams.width
                         savedHeightPx = bubbleParams.height
-                        windowManager.updateViewLayout(view, bubbleParams)
+                        try {
+                            if (view.isAttachedToWindow) windowManager.updateViewLayout(view, bubbleParams)
+                        } catch (_: Throwable) {
+                        }
                         return true
                     }
                 }
@@ -232,7 +358,10 @@ class FloatingVisionService : LifecycleService() {
                 bubbleParams.height = (bubbleParams.height * factor).roundToInt().coerceIn(minH, maxH)
                 savedWidthPx = bubbleParams.width
                 savedHeightPx = bubbleParams.height
-                windowManager.updateViewLayout(view, bubbleParams)
+                try {
+                    if (view.isAttachedToWindow) windowManager.updateViewLayout(view, bubbleParams)
+                } catch (_: Throwable) {
+                }
                 return true
             }
         })
@@ -257,7 +386,10 @@ class FloatingVisionService : LifecycleService() {
                     MotionEvent.ACTION_MOVE -> {
                         bubbleParams.x = initX + (event.rawX - touchX).roundToInt()
                         bubbleParams.y = initY + (event.rawY - touchY).roundToInt()
-                        windowManager.updateViewLayout(view, bubbleParams)
+                        try {
+                            if (view.isAttachedToWindow) windowManager.updateViewLayout(view, bubbleParams)
+                        } catch (_: Throwable) {
+                        }
                         return true
                     }
                 }
@@ -265,47 +397,107 @@ class FloatingVisionService : LifecycleService() {
             }
         })
 
-        windowManager.addView(view, bubbleParams)
-        bubbleView = view
+        try {
+            windowManager.addView(view, bubbleParams)
+            bubbleView = view
+            isBubbleAttached = true
+        } catch (_: Throwable) {
+            isBubbleAttached = false
+        }
+    }
+
+    private fun removeFloatingBubble() {
+        val view = bubbleView
+        if (view != null) {
+            try {
+                if (view.isAttachedToWindow) windowManager.removeView(view)
+            } catch (_: Throwable) {
+            }
+        }
+        bubbleView = null
+        previewView = null
+        handOverlay = null
+        statusLabel = null
+        btnLock = null
+        btnMinimize = null
+        resizeHandle = null
+        isBubbleAttached = false
     }
 
     @Suppress("DEPRECATION")
     private fun startCamera() {
+        if (BankShield.isPaused) return
         val pv = previewView ?: return
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
-            val provider = providerFuture.get()
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(pv.surfaceProvider)
-            }
-            val analysis = ImageAnalysis.Builder()
-                .setTargetResolution(Size(320, 240))
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                .build()
-                .also {
-                    it.setAnalyzer(cameraExecutor) { proxy -> analyzeFrame(proxy) }
-                }
+            if (BankShield.isPaused || !isRunning || !isBubbleAttached) return@addListener
+            try {
+                val provider = providerFuture.get()
+                cameraProvider = provider
+                val preview = Preview.Builder()
+                    .setTargetResolution(Size(256, 192))
+                    .build()
+                    .also { it.setSurfaceProvider(pv.surfaceProvider) }
 
-            provider.unbindAll()
-            provider.bindToLifecycle(
-                this,
-                CameraSelector.DEFAULT_FRONT_CAMERA,
-                preview,
-                analysis
-            )
+                val analysis = ImageAnalysis.Builder()
+                    .setTargetResolution(Size(256, 192))
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                    .build()
+                    .also {
+                        it.setAnalyzer(cameraExecutor) { proxy -> analyzeFrame(proxy) }
+                    }
+
+                provider.unbindAll()
+                provider.bindToLifecycle(
+                    this,
+                    CameraSelector.DEFAULT_FRONT_CAMERA,
+                    preview,
+                    analysis
+                )
+            } catch (t: Throwable) {
+                mainHandler.post { statusLabel?.text = "CAM ERR: ${t.message?.take(12)}" }
+            }
         }, ContextCompat.getMainExecutor(this))
     }
 
+    private fun stopCamera() {
+        try {
+            cameraProvider?.unbindAll()
+        } catch (_: Throwable) {
+        }
+    }
+
     private fun analyzeFrame(proxy: ImageProxy) {
-        if (!isAnalyzing.compareAndSet(false, true)) {
+        if (BankShield.isPaused || !isAnalyzing.compareAndSet(false, true)) {
             proxy.close()
             return
         }
         try {
-            val bitmap = proxy.toBitmap()
-            val mpImage = BitmapImageBuilder(bitmap).build()
-            handLandmarker?.detectAsync(mpImage, System.currentTimeMillis())
+            val landmarker = handLandmarker
+            if (landmarker == null) {
+                isAnalyzing.set(false)
+                return
+            }
+
+            val raw = proxy.toBitmap()
+            val rotation = proxy.imageInfo.rotationDegrees
+
+            // Rotate to upright portrait orientation & downscale to <=256px max side for 20-30fps on Vivo Y35
+            val maxSide = max(raw.width, raw.height).toFloat()
+            val scale = if (maxSide > 256f) 256f / maxSide else 1f
+            val uprightBitmap = if (rotation != 0 || scale < 0.99f) {
+                val m = Matrix().apply {
+                    if (scale < 0.99f) postScale(scale, scale)
+                    if (rotation != 0) postRotate(rotation.toFloat())
+                }
+                Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, false)
+            } else {
+                raw
+            }
+
+            val mpImage = BitmapImageBuilder(uprightBitmap).build()
+            landmarker.detectAsync(mpImage, System.currentTimeMillis())
         } catch (_: Throwable) {
             isAnalyzing.set(false)
         } finally {
@@ -315,6 +507,7 @@ class FloatingVisionService : LifecycleService() {
 
     private fun onHandResult(result: HandLandmarkerResult) {
         isAnalyzing.set(false)
+        if (BankShield.isPaused) return
 
         val now = System.currentTimeMillis()
         fpsFrames++
@@ -329,28 +522,36 @@ class FloatingVisionService : LifecycleService() {
         val gesture = if (hand != null) classifier.process(hand, now) else null
 
         if (gesture != null) {
+            lastGestureLabel = gesture.label
+            lastGestureBannerUntil = now + 900L
+            onGestureTriggered?.invoke(gesture.key)
+
             val svc = SixEyesAccessibilityService.instance
-            when (gesture) {
-                is RecognizedGesture.Swipe -> svc?.performSwipe(gesture.direction)
-                is RecognizedGesture.PinchTap -> svc?.performTap(gesture.normX, gesture.normY)
-                is RecognizedGesture.OpenPalmHome -> svc?.performHome()
-                is RecognizedGesture.TwoFingerFlick -> svc?.performBackOrMediaSkip(mediaSkip = true)
+            if (svc != null && !BankShield.isPaused) {
+                when (gesture) {
+                    is RecognizedGesture.Swipe -> svc.performSwipe(gesture.direction)
+                    is RecognizedGesture.PinchTap -> svc.performTap(gesture.normX, gesture.normY)
+                    is RecognizedGesture.OpenPalmHome -> svc.performHome()
+                    is RecognizedGesture.TwoFingerFlick -> svc.performBackOrMediaSkip(mediaSkip = true)
+                }
             }
-            mainHandler.post {
-                statusLabel?.text = "${gesture.label} · ${currentFps}fps"
-            }
-        } else {
-            mainHandler.post {
-                statusLabel?.text = "${currentFps}fps · H:$handCount"
+        }
+
+        mainHandler.post {
+            handOverlay?.updateLandmarks(hand, mirrorHorizontal = true)
+            statusLabel?.text = if (now < lastGestureBannerUntil) {
+                "$lastGestureLabel · ${currentFps}fps"
+            } else {
+                "${currentFps}fps · H:$handCount · $activeDelegateLabel"
             }
         }
     }
 
     override fun onDestroy() {
         isRunning = false
-        bubbleView?.let {
-            if (it.isAttachedToWindow) windowManager.removeView(it)
-        }
+        if (activeInstance === this) activeInstance = null
+        stopCamera()
+        removeFloatingBubble()
         handLandmarker?.close()
         cameraExecutor.shutdown()
         super.onDestroy()

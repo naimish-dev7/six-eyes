@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:letterSpacing="0.14"
-            android:text="SIX-EYES // BRIDGE v2.0"
+            android:text="SIX-EYES // BRIDGE v2.1 BANK-SAFE"
             android:textColor="#00F0FF"
             android:textSize="12sp" />
 
@@ -63,10 +63,22 @@
                 android:id="@+id/pillAccessibility"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
                 android:fontFamily="monospace"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="10dp"
                 android:text="ACCESSIBILITY SERVICE: CHECKING..."
+                android:textColor="#F5F5F7"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/pillBankMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="BANK SHIELD: ARMED (AUTO-HIDE ON UPI)"
                 android:textColor="#F5F5F7"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -74,39 +86,95 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCamera"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="20dp"
+            android:layout_height="50dp"
+            android:layout_marginTop="18dp"
             android:text="1. GRANT CAMERA" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOverlay"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
             android:text="2. GRANT FLOATING OVERLAY" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAccessibility"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
             android:text="3. ENABLE ACCESSIBILITY SERVICE" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnToggleBubble"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:layout_marginTop="22dp"
+            android:layout_height="54dp"
+            android:layout_marginTop="18dp"
             android:text="START FLOATING BUBBLE" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBankPause"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
+            android:text="PAUSE FOR BANKING" />
+
+        <!-- Interactive Live-Highlighted Gesture Instruction Rows -->
         <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.12"
+            android:text="LIVE GESTURE GUIDE"
+            android:textColor="#00F0FF"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/rowWave"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginBottom="6dp"
             android:fontFamily="monospace"
-            android:lineSpacingExtra="5dp"
-            android:text="GESTURE MAP:\n• WAVE UP/DOWN/LEFT/RIGHT → Scroll / Swipe\n• PINCH → Tap at mapped fingertip\n• OPEN PALM HOLD (1s) → Home\n• TWO-FINGER FLICK → Back / Media Skip"
-            android:textColor="#8E929B"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:text="• WAVE UP/DOWN/LEFT/RIGHT → Scroll / Swipe"
+            android:textColor="#C4C7D0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/rowPinch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="monospace"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:text="• PINCH → Tap at mapped fingertip"
+            android:textColor="#C4C7D0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/rowPalm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="monospace"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:text="• OPEN PALM HOLD 1s → Home"
+            android:textColor="#C4C7D0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/rowFlick"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:text="• TWO-FINGER FLICK → Back / Media Skip"
+            android:textColor="#C4C7D0"
             android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bubbleRoot"
-    android:layout_width="132dp"
-    android:layout_height="176dp"
+    android:layout_width="136dp"
+    android:layout_height="182dp"
     android:background="@drawable/bubble_bg"
     android:padding="4dp">
 
@@ -43,11 +43,23 @@
                 android:fontFamily="monospace" />
         </LinearLayout>
 
-        <androidx.camera.view.PreviewView
-            android:id="@+id/bubblePreview"
+        <!-- Camera Preview + Glowing Cyan Hand Landmark Overlay -->
+        <FrameLayout
+            android:id="@+id/bubblePreviewContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <androidx.camera.view.PreviewView
+                android:id="@+id/bubblePreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.naimish.sixeyes.HandLandmarkOverlayView
+                android:id="@+id/handOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/bubbleStatus"

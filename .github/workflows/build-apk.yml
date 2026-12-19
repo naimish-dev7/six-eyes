@@ -76,8 +76,8 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0-android
-          name: SixEyesBridge v2.0.0 (Android APK)
+          tag_name: v2.1.0-android
+          name: SixEyesBridge v2.1.0 (Banking-Safe APK)
           make_latest: true
           draft: false
           prerelease: false
@@ -85,6 +85,6 @@ jobs:
             Automated Android APK build from `${{ github.sha }}`.
 
             ### Included
-            - `SixEyesBridge` (`app-debug.apk`): Floating camera bubble + MediaPipe `hand_landmarker.task` + `SixEyesAccessibilityService` for touchless phone control.
+            - `SixEyesBridge` (`app-debug.apk`): 256×192 CameraX + GPU/CPU-fallback MediaPipe `hand_landmarker.task` (0.35 thresholds) + cyan hand-skeleton bubble overlay + `600ms` gesture cooldown + interactive gesture guide + Banking-Safe Shield (`BankModeTileService`, `PAUSE FOR BANKING` notification action, UPI auto-hide).
           files: |
             app-debug.apk

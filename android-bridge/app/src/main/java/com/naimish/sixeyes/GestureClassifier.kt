@@ -4,20 +4,35 @@ import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import kotlin.math.abs
 import kotlin.math.hypot
 
-sealed class RecognizedGesture(val label: String) {
-    data class Swipe(val direction: SwipeDirection) : RecognizedGesture("WAVE ${direction.name}")
-    data class PinchTap(val normX: Float, val normY: Float) : RecognizedGesture("PINCH TAP")
-    data object OpenPalmHome : RecognizedGesture("PALM HOME")
-    data object TwoFingerFlick : RecognizedGesture("2F FLICK")
+sealed class RecognizedGesture(val label: String, val key: String) {
+    data class Swipe(val direction: SwipeDirection) : RecognizedGesture("WAVE ${direction.name}", "WAVE")
+    data class PinchTap(val normX: Float, val normY: Float) : RecognizedGesture("PINCH TAP", "PINCH")
+    data object OpenPalmHome : RecognizedGesture("PALM HOME", "PALM")
+    data object TwoFingerFlick : RecognizedGesture("2F FLICK", "FLICK")
 }
 
 class GestureClassifier {
+    companion object {
+        // Strict 600ms cooldown after every gesture so one wave doesn't spam swipes
+        private const val GLOBAL_COOLDOWN_MS = 600L
+        private const val PALM_HOLD_MS = 1000L
+        private const val PINCH_THRESHOLD = 0.055f
+    }
+
     private var lastActionAt = 0L
     private var lastWristX: Float? = null
     private var lastWristY: Float? = null
     private var lastWristAt = 0L
     private var palmHoldStart = 0L
     private var wasPinching = false
+
+    fun reset() {
+        lastWristX = null
+        lastWristY = null
+        lastWristAt = 0L
+        palmHoldStart = 0L
+        wasPinching = false
+    }
 
     fun process(landmarks: List<NormalizedLandmark>, nowMs: Long): RecognizedGesture? {
         if (landmarks.size < 21) return null
@@ -33,15 +48,17 @@ class GestureClassifier {
         val pinkyMcp = landmarks[17]
         val pinkyTip = landmarks[20]
 
-        val indexUp = indexTip.y() < indexMcp.y() - 0.04f
-        val middleUp = middleTip.y() < middleMcp.y() - 0.04f
-        val ringUp = ringTip.y() < ringMcp.y() - 0.04f
-        val pinkyUp = pinkyTip.y() < pinkyMcp.y() - 0.04f
+        val indexUp = indexTip.y() < indexMcp.y() - 0.035f
+        val middleUp = middleTip.y() < middleMcp.y() - 0.035f
+        val ringUp = ringTip.y() < ringMcp.y() - 0.035f
+        val pinkyUp = pinkyTip.y() < pinkyMcp.y() - 0.035f
+
+        val cooldownReady = (nowMs - lastActionAt) >= GLOBAL_COOLDOWN_MS
 
         // 1. Pinch -> Screen tap at mapped fingertip coordinates
         val pinchDist = hypot(thumbTip.x() - indexTip.x(), thumbTip.y() - indexTip.y())
-        if (pinchDist < 0.045f) {
-            if (!wasPinching && nowMs - lastActionAt > 550L) {
+        if (pinchDist < PINCH_THRESHOLD) {
+            if (!wasPinching && cooldownReady) {
                 wasPinching = true
                 lastActionAt = nowMs
                 val mappedX = 1f - indexTip.x() // front-camera mirror
@@ -57,7 +74,7 @@ class GestureClassifier {
         if (indexUp && middleUp && ringUp && pinkyUp) {
             if (palmHoldStart == 0L) {
                 palmHoldStart = nowMs
-            } else if (nowMs - palmHoldStart >= 1000L && nowMs - lastActionAt > 1200L) {
+            } else if ((nowMs - palmHoldStart) >= PALM_HOLD_MS && cooldownReady) {
                 palmHoldStart = 0L
                 lastActionAt = nowMs
                 return RecognizedGesture.OpenPalmHome
@@ -74,19 +91,19 @@ class GestureClassifier {
         lastWristY = wrist.y()
         lastWristAt = nowMs
 
-        if (prevX != null && prevY != null && dt < 250L && nowMs - lastActionAt > 750L) {
-            val dx = (prevX - wrist.x()) // mirrored for front camera
+        if (prevX != null && prevY != null && dt < 280L && cooldownReady) {
+            val dx = (prevX - wrist.x()) // mirrored for front camera so wave left/right feels natural
             val dy = (wrist.y() - prevY)
             val speed = hypot(dx, dy)
 
             // 3. Two-Finger Flick -> GLOBAL_ACTION_BACK or media skip
-            if (indexUp && middleUp && !ringUp && !pinkyUp && speed > 0.11f) {
+            if (indexUp && middleUp && !ringUp && !pinkyUp && speed > 0.105f) {
                 lastActionAt = nowMs
                 return RecognizedGesture.TwoFingerFlick
             }
 
             // 4. Wave Up/Down/Left/Right -> dispatchGesture() smooth scroll/swipe
-            if (speed > 0.14f) {
+            if (speed > 0.135f) {
                 lastActionAt = nowMs
                 val dir = if (abs(dx) > abs(dy)) {
                     if (dx > 0) SwipeDirection.RIGHT else SwipeDirection.LEFT

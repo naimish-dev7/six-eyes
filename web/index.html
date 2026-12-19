@@ -691,7 +691,7 @@
       <div class="debug-hud-body">
         <span class="dbg-k">FPS</span><span id="dbg-fps" class="dbg-v">00 (LIVE)</span>
         <span class="dbg-k">CAM RES</span><span id="dbg-res" class="dbg-v">--</span>
-        <span class="dbg-k">HANDS</span><span id="dbg-hands" class="dbg-v">0</span>
+        <span class="dbg-k">HANDS</span><span id="dbg-hands" class="dbg-v">H:0</span>
         <span class="dbg-k">GESTURE</span><span id="dbg-gesture" class="dbg-v">NONE</span>
         <span class="dbg-k">ERROR</span><span id="dbg-err" class="dbg-v">NONE</span>
       </div>
@@ -1133,15 +1133,20 @@
         return pts;
       }
 
-      function fxAllowed() {
-        if (calibratingTimer !== null) return false;
-        if (fpsMeasured && currentFps < 18) return false;
-        return true;
+      function fxPaused() {
+        return calibratingTimer !== null;
+      }
+
+      function fxParticleBudget(fullCount) {
+        if (fxPaused()) return 0;
+        if (fpsMeasured && currentFps < 18) return Math.max(18, Math.round(fullCount * 0.3));
+        return fullCount;
       }
 
       function spawnFlockBurst() {
-        if (!fxAllowed()) return;
-        const pts = sampleSilhouettePoints(115);
+        const count = fxParticleBudget(115);
+        if (count <= 0) return;
+        const pts = sampleSilhouettePoints(count);
         for (const p of pts) {
           const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
           const speed = 3.2 + Math.random() * 6.5;
@@ -1162,8 +1167,9 @@
       }
 
       function spawnDissolveBurst() {
-        if (!fxAllowed()) return;
-        const pts = sampleSilhouettePoints(680);
+        const count = fxParticleBudget(680);
+        if (count <= 0) return;
+        const pts = sampleSilhouettePoints(count);
         for (const p of pts) {
           particles.push({
             kind: 'ember',
@@ -1220,9 +1226,13 @@
       }
 
       function updateAndDrawParticles(timeSec) {
-        if (!fxAllowed()) {
+        if (fxPaused()) {
           if (particles.length) particles.length = 0;
           return;
+        }
+        // Auto-throttle live particle count if FPS drops below 18
+        if (fpsMeasured && currentFps < 18 && particles.length > 160) {
+          particles.length = 160;
         }
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
@@ -1385,7 +1395,7 @@
       }
 
       function evaluateGestures(hands) {
-        if (dbgHands) dbgHands.textContent = String(hands ? hands.length : 0);
+        if (dbgHands) dbgHands.textContent = `H:${hands ? hands.length : 0}`;
         if (!hands || hands.length === 0) {
           palmsJoinedFrames = 0;
           palmHoldStart = 0;
@@ -1514,8 +1524,8 @@
       hands.setOptions({
         maxNumHands: 2,
         modelComplexity: 0,
-        minDetectionConfidence: 0.6,
-        minTrackingConfidence: 0.55
+        minDetectionConfidence: 0.42,
+        minTrackingConfidence: 0.4
       });
       hands.onResults((res) => {
         latestHands = res.multiHandLandmarks || [];
@@ -1570,7 +1580,7 @@
           fpsLabel.textContent = `${String(currentFps).padStart(2, '0')} FPS`;
           if (dbgFps) {
             const lowFps = currentFps < 18;
-            dbgFps.textContent = lowFps ? `${currentFps} FPS (FX PAUSED)` : `${currentFps} FPS`;
+            dbgFps.textContent = lowFps ? `${currentFps} FPS (THROTTLED)` : `${currentFps} FPS`;
             dbgFps.classList.toggle('warn', lowFps);
           }
           if (dbgRes && video.videoWidth) {
