@@ -1,447 +1,660 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#05080f" />
-  <title>SIX-EYES v2.0 — Gesture HUD</title>
-  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-  <style>
-    :root {
-      --bg: #05080f;
-      --glass: rgba(8, 15, 28, 0.72);
-      --border: rgba(34, 211, 238, 0.34);
-      --cyan: #22d3ee;
-      --cyan-glow: rgba(34, 211, 238, 0.45);
-      --text: #e2f1ff;
-      --muted: #8ea6c7;
-      --ok: #4ade80;
-      --warn: #fbbf24;
-      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --mono: ui-monospace, "SF Mono", Menlo, monospace;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg); color: var(--text); font-family: var(--font);
-    }
-    .stage {
-      position: fixed; inset: 0;
-      display: grid; place-items: center;
-      background: radial-gradient(circle at 50% 45%, #0c192d 0%, #05080f 75%);
-    }
-    video, canvas {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
-    }
-    video { opacity: 0.78; filter: contrast(1.06) saturate(0.92); }
-    canvas { pointer-events: none; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Six Eyes — Breathing &amp; Tracking Cursor</title>
+<meta name="description" content="Organic breathing Six Eyes canvas with smooth laptop-style tracking cursor and flick-to-click. Zero camera, zero bloat, 60fps on Vivo Y35.">
+<meta name="theme-color" content="#030712">
+<link rel="icon" type="image/svg+xml" href="./logo.svg">
+<style>
+  :root {
+    --bg: #030712;
+    --bg-mid: #061326;
+    --cyan: #5ce1ff;
+    --cyan-soft: rgba(92, 225, 255, 0.42);
+    --ink: #e2f5ff;
+    --ink-soft: rgba(186, 228, 250, 0.68);
+    --ink-dim: rgba(140, 198, 232, 0.46);
+    --hair: rgba(92, 225, 255, 0.22);
+    --glass: rgba(5, 16, 32, 0.72);
+    --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
 
-    /* Floating glass HUD top bar */
-    .hud-top {
-      position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
-      z-index: 20;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 14px;
-      border-radius: 16px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-    }
-    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand img { width: 24px; height: 24px; border-radius: 6px; }
-    .brand-title {
-      font-family: var(--mono); font-size: 13px; font-weight: 800;
-      letter-spacing: 0.08em; color: var(--cyan); white-space: nowrap;
-    }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 10px; border-radius: 999px;
-      background: rgba(34, 211, 238, 0.12);
-      border: 1px solid rgba(34, 211, 238, 0.25);
-      font-family: var(--mono); font-size: 11px; color: var(--text);
-      white-space: nowrap;
-    }
-    .dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: var(--warn);
-      box-shadow: 0 0 8px var(--warn);
-      transition: background 0.25s, box-shadow 0.25s;
-    }
-    .dot.live { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-    .dot.cyan { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body, button, a { cursor: none; }
+  }
 
-    /* Compact gesture legend strip */
-    .legend {
-      position: fixed; left: 12px; right: 12px;
-      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
-      z-index: 15;
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-      pointer-events: none;
-    }
-    .chip {
-      padding: 6px 4px; border-radius: 11px;
-      background: rgba(8, 15, 28, 0.68);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      text-align: center;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      transition: border-color 0.2s, background 0.2s, transform 0.2s;
-    }
-    .chip.active {
-      border-color: var(--cyan);
-      background: rgba(34, 211, 238, 0.18);
-      transform: translateY(-2px);
-    }
-    .chip-name { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--cyan); text-transform: uppercase; }
-    .chip-act { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Massive faded editorial serif wordmark strictly behind canvas */
+  .watermark {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 46%, var(--bg-mid) 0%, var(--bg) 62%);
+  }
+  .watermark span {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(72px, 24vw, 250px);
+    line-height: 0.85;
+    letter-spacing: 0.05em;
+    color: rgba(120, 210, 255, 0.036);
+    white-space: nowrap;
+  }
 
-    /* Bottom toast notification */
-    .toast {
-      position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
-      z-index: 25;
-      transform: translateX(-50%);
-      max-width: calc(100vw - 24px);
-      padding: 10px 16px; border-radius: 999px;
-      background: rgba(8, 15, 28, 0.88);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      font-family: var(--mono); font-size: 12px; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-      transition: border-color 0.2s;
-    }
-    .toast.triggered { border-color: var(--ok); color: #dcfce7; }
+  /* Breathing Six Eyes canvas at z-index: 0 */
+  #eyes {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    pointer-events: none;
+  }
 
-    /* Start button overlay */
-    .start-card {
-      position: fixed; inset: 0; z-index: 30;
-      display: grid; place-items: center; padding: 24px;
-      background: rgba(5, 8, 15, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .start-card.hidden { display: none; }
-    .start-inner {
-      width: min(340px, 100%);
-      padding: 24px 20px; border-radius: 22px; text-align: center;
-      background: rgba(11, 19, 36, 0.92);
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-    }
-    .start-inner img { width: 52px; height: 52px; margin-bottom: 12px; }
-    .start-inner h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.04em; color: var(--cyan); }
-    .start-inner p { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 10px 0 18px; }
-    .btn {
-      width: 100%; padding: 13px 16px; border: 0; border-radius: 14px;
-      background: var(--cyan); color: #05080f;
-      font-weight: 800; font-size: 14px; cursor: pointer;
-    }
-  </style>
+  /* Minimal top HUD (z-index: 20) */
+  .hud-top {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border: 1px solid var(--hair);
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 9.5px;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    pointer-events: auto;
+  }
+  .chip strong { color: #fff; font-weight: 600; }
+  .chip b { color: var(--cyan); font-weight: 600; }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    flex-shrink: 0;
+  }
+
+  /* Subtle action status toast on flick */
+  .toast {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 42px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    z-index: 20;
+    padding: 5px 12px;
+    border: 1px solid rgba(92, 225, 255, 0.35);
+    background: rgba(5, 18, 36, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Minimal bottom control strip + hint (z-index: 20) */
+  .dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .hint {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    text-align: center;
+  }
+  .dock-bar {
+    width: 100%;
+    max-width: 360px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--hair);
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0, 4, 14, 0.6);
+    pointer-events: auto;
+  }
+  .btn {
+    appearance: none;
+    min-height: 40px;
+    padding: 8px 6px;
+    border: 1px solid rgba(92, 225, 255, 0.2);
+    background: rgba(12, 34, 62, 0.48);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.1s;
+    pointer-events: auto;
+  }
+  .btn:hover, .btn.active {
+    border-color: var(--cyan);
+    background: rgba(92, 225, 255, 0.18);
+    color: #fff;
+  }
+  .btn:active, .btn.tapped {
+    transform: scale(0.95);
+    border-color: #fff;
+    background: rgba(92, 225, 255, 0.3);
+  }
+
+  /* Laptop-style custom tracking cursor (always on top, never blocks clicks) */
+  #cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 28px;
+    z-index: 9999;
+    pointer-events: none;
+    transform: translate3d(-100px, -100px, 0);
+    will-change: transform;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 8px rgba(92, 225, 255, 0.52));
+  }
+  #cursor-inner {
+    width: 100%;
+    height: 100%;
+    transform-origin: 2px 2px;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #cursor.click #cursor-inner {
+    transform: scale(0.76);
+  }
+
+  /* Visual click-ring pulse emitted on flick-to-click */
+  .click-ring {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--cyan);
+    box-shadow: 0 0 12px rgba(92, 225, 255, 0.8), inset 0 0 8px rgba(92, 225, 255, 0.45);
+    pointer-events: none;
+    z-index: 9998;
+    animation: ringOut 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes ringOut {
+    0%   { transform: scale(0.6); opacity: 0.95; }
+    100% { transform: scale(4.8); opacity: 0; }
+  }
+</style>
 </head>
 <body>
-  <div class="stage">
-    <video id="cam" autoplay playsinline muted></video>
-    <canvas id="hud"></canvas>
+  <div class="watermark" aria-hidden="true">
+    <span>SIX</span>
+    <span>EYES</span>
   </div>
 
+  <canvas id="eyes" aria-label="Breathing Six Eyes animation"></canvas>
+
   <header class="hud-top">
-    <div class="brand">
-      <img src="./logo.svg" alt="Six-Eyes" />
-      <span class="brand-title">SIX-EYES v2.0</span>
+    <div class="chip">
+      <span class="dot" id="breath-dot" aria-hidden="true"></span>
+      <strong>SIX EYES</strong>
     </div>
-    <div class="status-pill">
-      <span id="statusDot" class="dot"></span>
-      <span id="statusText">STANDBY</span>
+    <div class="chip" aria-live="polite">
+      <span id="hud-xy">X — · Y —</span>
+      <span style="opacity:.3">|</span>
+      <span>CLK <b id="hud-clk">0</b></span>
     </div>
   </header>
 
-  <section class="legend" aria-label="Gesture commands">
-    <div class="chip" data-gesture="pinch"><span class="chip-name">Pinch</span><span class="chip-act">OpenUltron</span></div>
-    <div class="chip" data-gesture="peace"><span class="chip-name">Peace</span><span class="chip-act">Ping Niso</span></div>
-    <div class="chip" data-gesture="fist"><span class="chip-name">Fist</span><span class="chip-act">Idle</span></div>
-    <div class="chip" data-gesture="palm"><span class="chip-name">Palm</span><span class="chip-act">Home</span></div>
-  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite">FLICK → CLICK</div>
 
-  <div id="toast" class="toast">Hold any gesture for 550ms to lock on</div>
+  <div class="dock">
+    <div class="hint">Glide to track · Flick to click</div>
+    <nav class="dock-bar" aria-label="Six Eyes controls">
+      <button type="button" class="btn" id="btn-pulse">Pulse</button>
+      <button type="button" class="btn" id="btn-focus">Focus</button>
+      <button type="button" class="btn" id="btn-reset">Reset</button>
+    </nav>
+  </div>
 
-  <div id="startCard" class="start-card">
-    <div class="start-inner">
-      <img src="./logo.svg" alt="Six-Eyes" />
-      <h1>SIX-EYES v2.0</h1>
-      <p>Lightweight 640×480 GPU hand-tracking HUD with 550ms hold-to-charge ring linked to OpenUltron &amp; Niso.</p>
-      <button id="startBtn" class="btn" type="button">Enable Camera HUD</button>
+  <div id="cursor" aria-hidden="true">
+    <div id="cursor-inner">
+      <svg viewBox="0 0 24 28" width="24" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 2L2 21.6L6.9 16.9L10.3 24.4L13.4 23L10.1 15.6L16.8 15.6L2 2Z"
+              fill="#0b1526" stroke="#dff6ff" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M4.2 6.8L4.2 17.2L7.3 14.3L10.7 14.3L4.2 6.8Z"
+              fill="#5ce1ff" fill-opacity="0.32"/>
+      </svg>
     </div>
   </div>
 
-  <script type="module">
-    import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+<script>
+(() => {
+  'use strict';
 
-    const HOLD_MS = 550;
-    const COOLDOWN_MS = 1600;
-    const BRIDGE_URL = 'http://127.0.0.1:8765/status';
+  const DPR_CAP = 1.75;
+  const BREATH_PERIOD = 3.9; // 3.9s inhale/exhale cycle
+  const LERP_FACTOR = 0.22;  // smooth laptop-style trackpad glide
+  const FLICK_MAX_MS = 180;
+  const FLICK_MIN_DIST = 18;
+  const FLICK_MIN_VEL = 0.48; // px/ms
 
-    const GESTURE_META = {
-      pinch: { label: 'OPENULTRON', msg: 'Launching OpenUltron (com.ultron.phone)' },
-      peace: { label: 'PING NISO',  msg: 'Sent working status to Niso/HK bridge' },
-      fist:  { label: 'IDLE',       msg: 'Dismissed — Niso set to idle' },
-      palm:  { label: 'HOME',       msg: 'Sent Android HOME intent' },
-    };
+  const canvas = document.getElementById('eyes');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  const cursorEl = document.getElementById('cursor');
+  const hudXY = document.getElementById('hud-xy');
+  const hudClk = document.getElementById('hud-clk');
+  const toastEl = document.getElementById('toast');
+  const breathDot = document.getElementById('breath-dot');
+  const btnPulse = document.getElementById('btn-pulse');
+  const btnFocus = document.getElementById('btn-focus');
+  const btnReset = document.getElementById('btn-reset');
 
-    const HAND_CONNECTIONS = [
-      [0,1],[1,2],[2,3],[3,4],
-      [0,5],[5,6],[6,7],[7,8],
-      [5,9],[9,10],[10,11],[11,12],
-      [9,13],[13,14],[14,15],[15,16],
-      [13,17],[17,18],[18,19],[19,20],[0,17]
+  let viewW = 360, viewH = 640, dpr = 1;
+  let targetX = 180, targetY = 300;
+  let curX = 180, curY = 300;
+  let focusMode = false;
+  let clickCount = 0;
+  let pulseWave = 0; // 0..1 expanding ripple triggered by PULSE button
+  let toastTimer = null;
+  let clickAnimTimer = null;
+  let lastTs = 0;
+  let elapsed = 0;
+  let samples = []; // recent pointer samples for flick detection
+
+  // Pre-rendered radial glow sprites (zero per-frame shadowBlur for locked 60fps)
+  function makeGlow(stops, size = 128) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    const r = size / 2;
+    const grad = g.createRadialGradient(r, r, 0, r, r, r);
+    stops.forEach(([pos, col]) => grad.addColorStop(pos, col));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  const auraSprite = makeGlow([
+    [0.0, 'rgba(130, 232, 255, 0.72)'],
+    [0.24, 'rgba(56, 189, 248, 0.34)'],
+    [0.58, 'rgba(14, 92, 168, 0.12)'],
+    [1.0, 'rgba(3, 12, 28, 0)']
+  ], 160);
+
+  const irisSprite = makeGlow([
+    [0.0, 'rgba(255, 255, 255, 0.98)'],
+    [0.16, 'rgba(165, 243, 252, 0.95)'],
+    [0.36, 'rgba(34, 211, 238, 0.82)'],
+    [0.62, 'rgba(14, 116, 184, 0.48)'],
+    [0.82, 'rgba(8, 47, 94, 0.18)'],
+    [1.0, 'rgba(3, 12, 28, 0)']
+  ], 128);
+
+  // Six eyes arranged in balanced 3x2 vertical/horizontal constellation
+  let eyes = [];
+  function layoutEyes() {
+    const cx = viewW * 0.5;
+    const cy = viewH * 0.46;
+    const portrait = viewH >= viewW;
+    const spreadX = portrait ? Math.min(viewW * 0.28, 128) : Math.min(viewW * 0.22, 220);
+    const spreadY = portrait ? Math.min(viewH * 0.135, 112) : Math.min(viewH * 0.18, 130);
+    const baseR = portrait ? Math.min(viewW * 0.13, 56) : Math.min(viewH * 0.1, 62);
+
+    const coords = [
+      [-1, -1, 0.00], [1, -1, 0.28],
+      [-1.12, 0, 0.56], [1.12, 0, 0.84],
+      [-1, 1, 1.12], [1, 1, 1.40]
     ];
+    eyes = coords.map(([ox, oy, phase], idx) => ({
+      idx,
+      x: cx + ox * spreadX,
+      y: cy + oy * spreadY,
+      r: idx === 2 || idx === 3 ? baseR * 1.12 : baseR * 0.94,
+      phase,
+      gazeX: 0,
+      gazeY: 0
+    }));
+  }
 
-    const video = document.getElementById('cam');
-    const canvas = document.getElementById('hud');
-    const ctx = canvas.getContext('2d');
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const toast = document.getElementById('toast');
-    const startCard = document.getElementById('startCard');
-    const startBtn = document.getElementById('startBtn');
-    const chips = new Map([...document.querySelectorAll('.chip')].map(el => [el.dataset.gesture, el]));
+  function resize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = `${viewW}px`;
+    canvas.style.height = `${viewH}px`;
+    layoutEyes();
+    if (elapsed === 0) {
+      targetX = curX = viewW * 0.5;
+      targetY = curY = viewH * 0.46;
+      updateCursorTransform();
+    }
+  }
 
-    let landmarker = null;
-    let lastVideoTime = -1;
-    let activeGesture = null;
-    let holdStart = 0;
-    let cooldownUntil = 0;
-    let toastTimer = null;
+  function updateCursorTransform() {
+    cursorEl.style.transform = `translate3d(${(curX - 2).toFixed(2)}px, ${(curY - 2).toFixed(2)}px, 0)`;
+  }
 
-    function setStatus(text, cls = '') {
-      statusText.textContent = text;
-      statusDot.className = 'dot' + (cls ? ' ' + cls : '');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 760);
+  }
+
+  function flashButton(el) {
+    if (!el || !el.classList) return;
+    el.classList.add('tapped');
+    setTimeout(() => el.classList.remove('tapped'), 160);
+  }
+
+  function triggerFlickClick(cx, cy) {
+    clickCount++;
+    hudClk.textContent = String(clickCount);
+
+    // Cursor scale-tap pulse
+    cursorEl.classList.add('click');
+    clearTimeout(clickAnimTimer);
+    clickAnimTimer = setTimeout(() => cursorEl.classList.remove('click'), 140);
+
+    // Expanding visual click-ring pulse
+    const ring = document.createElement('div');
+    ring.className = 'click-ring';
+    ring.style.left = `${cx}px`;
+    ring.style.top = `${cy}px`;
+    document.body.appendChild(ring);
+    ring.addEventListener('animationend', () => ring.remove(), { once: true });
+
+    // Real synthetic click at cursor tip coordinates
+    const el = document.elementFromPoint(cx, cy);
+    if (el && el !== document.documentElement && el !== document.body && el !== canvas) {
+      flashButton(el);
+      if (typeof el.click === 'function') {
+        el.click();
+      }
+      const label = (el.textContent || el.tagName || 'TARGET').trim().slice(0, 14).toUpperCase();
+      showToast(`FLICK → ${label}`);
+    } else {
+      showToast('FLICK → CLICK');
+      // Subtle eye acknowledgment wave
+      pulseWave = Math.max(pulseWave, 0.01);
+    }
+  }
+
+  /* ---------------- Pointer Tracking & Flick Detection ---------------- */
+  function recordSample(x, y, t) {
+    samples.push({ x, y, t });
+    const cutoff = t - FLICK_MAX_MS;
+    while (samples.length > 2 && samples[0].t < cutoff) {
+      samples.shift();
+    }
+  }
+
+  function onPointerMove(e) {
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    targetX = Math.max(0, Math.min(viewW, x));
+    targetY = Math.max(0, Math.min(viewH, y));
+    recordSample(targetX, targetY, performance.now());
+  }
+
+  function onPointerDown(e) {
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    targetX = Math.max(0, Math.min(viewW, x));
+    targetY = Math.max(0, Math.min(viewH, y));
+    samples = [{ x: targetX, y: targetY, t: performance.now() }];
+  }
+
+  function onPointerUp() {
+    if (samples.length < 2) { samples = []; return; }
+    const now = performance.now();
+    const last = samples[samples.length - 1];
+    // Find earliest sample within ~180ms window
+    const first = samples.find(s => now - s.t <= FLICK_MAX_MS) || samples[0];
+    const dt = Math.max(1, last.t - first.t);
+    const dist = Math.hypot(last.x - first.x, last.y - first.y);
+    const vel = dist / dt;
+
+    if (dt <= FLICK_MAX_MS && dist >= FLICK_MIN_DIST && vel >= FLICK_MIN_VEL) {
+      triggerFlickClick(curX, curY);
+    }
+    samples = [];
+  }
+
+  window.addEventListener('pointerdown', onPointerDown, { passive: true });
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('pointercancel', () => { samples = []; }, { passive: true });
+
+  /* ---------------- Controls ---------------- */
+  btnPulse.addEventListener('click', () => {
+    pulseWave = 0.01;
+    showToast('BREATH WAVE');
+  });
+
+  btnFocus.addEventListener('click', () => {
+    focusMode = !focusMode;
+    btnFocus.classList.toggle('active', focusMode);
+    showToast(focusMode ? 'FOCUS: HIGH' : 'FOCUS: CALM');
+  });
+
+  btnReset.addEventListener('click', () => {
+    clickCount = 0;
+    hudClk.textContent = '0';
+    focusMode = false;
+    btnFocus.classList.remove('active');
+    targetX = viewW * 0.5;
+    targetY = viewH * 0.46;
+    pulseWave = 0;
+    showToast('RESET');
+  });
+
+  /* ---------------- Render Loop (60fps) ---------------- */
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    elapsed += dt;
+
+    // Frame-rate independent lerp (~0.22 at 60fps)
+    const alpha = 1 - Math.pow(1 - LERP_FACTOR, dt * 60);
+    curX += (targetX - curX) * alpha;
+    curY += (targetY - curY) * alpha;
+    updateCursorTransform();
+    hudXY.textContent = `X ${Math.round(curX)} · Y ${Math.round(curY)}`;
+
+    // Advance pulse wave if active
+    if (pulseWave > 0) {
+      pulseWave += dt * 1.15;
+      if (pulseWave >= 1.2) pulseWave = 0;
     }
 
-    function showToast(msg, triggered = false) {
-      toast.textContent = msg;
-      toast.classList.toggle('triggered', triggered);
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('triggered');
-        toast.textContent = 'Hold any gesture for 550ms to lock on';
-      }, 2200);
-    }
+    // Master breathing indicator dot
+    const baseOmega = (Math.PI * 2) / BREATH_PERIOD;
+    const masterBreath = (1 - Math.cos(elapsed * baseOmega)) * 0.5; // 0..1 smooth inhale/exhale
+    breathDot.style.opacity = (0.48 + masterBreath * 0.52).toFixed(2);
+    breathDot.style.transform = `scale(${(0.86 + masterBreath * 0.28).toFixed(3)})`;
 
-    function highlightChip(name) {
-      for (const [k, el] of chips.entries()) {
-        el.classList.toggle('active', k === name);
-      }
-    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, viewW, viewH);
 
-    function dist(a, b) {
-      return Math.hypot(a.x - b.x, a.y - b.y);
-    }
+    // Subtle hairline constellation link lines breathing faintly between the six eyes
+    ctx.save();
+    ctx.strokeStyle = `rgba(92, 225, 255, ${(0.06 + masterBreath * 0.065 + (focusMode ? 0.06 : 0)).toFixed(3)})`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    [[0, 1], [2, 3], [4, 5], [0, 2], [2, 4], [1, 3], [3, 5], [0, 3], [1, 2], [2, 5], [3, 4]].forEach(([a, b]) => {
+      ctx.moveTo(eyes[a].x, eyes[a].y);
+      ctx.lineTo(eyes[b].x, eyes[b].y);
+    });
+    ctx.stroke();
+    ctx.restore();
 
-    function classifyGesture(lm) {
-      const wrist = lm[0];
-      const ext = (tip, pip) => dist(lm[tip], wrist) > dist(lm[pip], wrist) * 1.12;
-      const indexUp = ext(8, 6);
-      const middleUp = ext(12, 10);
-      const ringUp = ext(16, 14);
-      const pinkyUp = ext(20, 18);
-      const thumbOut = dist(lm[4], lm[17]) > dist(lm[3], lm[17]) * 1.08;
-      const pinchDist = dist(lm[4], lm[8]) / Math.max(dist(lm[0], lm[9]), 0.001);
+    // Draw each of the Six Eyes with radial sine-wave breathing & micro-phase offset
+    for (let i = 0; i < eyes.length; i++) {
+      const e = eyes[i];
+      const wave = (1 - Math.cos(elapsed * baseOmega - e.phase)) * 0.5; // 0..1
+      const scale = 1.0 + wave * 0.06; // strict 1.00 -> 1.06 -> 1.00
+      const rOuter = e.r * scale;
 
-      if (pinchDist < 0.34) {
-        return { name: 'pinch', anchor: { x: (lm[4].x + lm[8].x) * 0.5, y: (lm[4].y + lm[8].y) * 0.5 } };
-      }
-      if (indexUp && middleUp && !ringUp && !pinkyUp) {
-        return { name: 'peace', anchor: { x: (lm[8].x + lm[12].x) * 0.5, y: (lm[8].y + lm[12].y) * 0.5 } };
-      }
-      if (!indexUp && !middleUp && !ringUp && !pinkyUp) {
-        return { name: 'fist', anchor: lm[9] };
-      }
-      if (indexUp && middleUp && ringUp && pinkyUp && thumbOut) {
-        return { name: 'palm', anchor: lm[9] };
-      }
-      return null;
-    }
+      // Subtle gaze tracking toward cursor
+      const dx = curX - e.x;
+      const dy = curY - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const maxShift = e.r * 0.16;
+      const shift = Math.min(maxShift, dist * 0.055);
+      const gk = 1 - Math.exp(-8 * dt);
+      e.gazeX += ((dx / dist) * shift - e.gazeX) * gk;
+      e.gazeY += ((dy / dist) * shift - e.gazeY) * gk;
 
-    function fireGesture(name) {
-      const meta = GESTURE_META[name];
-      if (!meta) return;
-      showToast(`LOCKED: ${name.toUpperCase()} → ${meta.msg}`, true);
-      setStatus(`${name.toUpperCase()} LOCKED`, 'cyan');
+      const auraBoost = (focusMode ? 0.25 : 0) + (pulseWave > 0 ? Math.max(0, 1 - Math.abs(pulseWave - 0.18 * (i % 3)) * 2.5) * 0.3 : 0);
+      const auraAlpha = Math.min(1, 0.42 + wave * 0.44 + auraBoost);
 
-      if (window.AndroidBridge && typeof window.AndroidBridge.onGesture === 'function') {
-        try { window.AndroidBridge.onGesture(name); } catch (_) {}
-      } else if (name === 'peace' || name === 'fist') {
-        const body = name === 'peace'
-          ? { state: 'working', project: 'Six-eyes', message: 'Peace gesture triggered' }
-          : { state: 'idle', project: 'Six-eyes', message: 'Fist gesture — idle' };
-        fetch(BRIDGE_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }).catch(() => {});
-      }
-    }
+      // 1. Outer breathing aura sprite
+      const auraSize = rOuter * 3.8;
+      ctx.globalAlpha = auraAlpha;
+      ctx.drawImage(auraSprite, e.x - auraSize / 2, e.y - auraSize / 2, auraSize, auraSize);
 
-    function drawSkeleton(lm, w, h) {
-      ctx.save();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#22d3ee';
-      ctx.shadowColor = 'rgba(34, 211, 238, 0.85)';
-      ctx.shadowBlur = 10;
+      // 2. Concentric outer breathing rings (micro-phase offset for 3D depth)
+      const ringWave = (1 - Math.cos(elapsed * baseOmega - e.phase - 0.55)) * 0.5;
+      const ringR = e.r * (1.16 + ringWave * 0.09);
+      ctx.globalAlpha = 0.24 + ringWave * 0.34 + auraBoost * 0.5;
+      ctx.strokeStyle = '#5ce1ff';
+      ctx.lineWidth = 1.05;
       ctx.beginPath();
-      for (const [a, b] of HAND_CONNECTIONS) {
-        ctx.moveTo(lm[a].x * w, lm[a].y * h);
-        ctx.lineTo(lm[b].x * w, lm[b].y * h);
-      }
+      ctx.arc(e.x, e.y, ringR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.shadowBlur = 6;
-      for (let i = 0; i < lm.length; i++) {
+      // Secondary delicate dashed arc
+      const arcRot = elapsed * (i % 2 === 0 ? 0.16 : -0.14) + e.phase;
+      ctx.globalAlpha = 0.18 + wave * 0.22;
+      ctx.setLineDash([6, 9]);
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * (1.36 + wave * 0.07), arcRot, arcRot + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3. Dark abyssal sclera socket
+      ctx.globalAlpha = 0.94;
+      ctx.fillStyle = '#041020';
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, rOuter * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(120, 224, 255, ${(0.45 + wave * 0.4).toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // 4. Breathing luminous iris sprite tracking cursor gently
+      const ix = e.x + e.gazeX;
+      const iy = e.y + e.gazeY;
+      const irisSize = rOuter * (1.68 + wave * 0.08);
+      ctx.globalAlpha = Math.min(1, 0.72 + wave * 0.28 + auraBoost * 0.4);
+      ctx.drawImage(irisSprite, ix - irisSize / 2, iy - irisSize / 2, irisSize, irisSize);
+
+      // 5. Crisp inner iris ring + six-segment radial striations
+      const innerR = rOuter * (0.48 + wave * 0.035);
+      ctx.globalAlpha = 0.55 + wave * 0.35;
+      ctx.strokeStyle = '#d8f6ff';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.arc(ix, iy, innerR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Pupil core
+      const pupilR = rOuter * (0.20 - wave * 0.02 + (focusMode ? -0.02 : 0));
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#020712';
+      ctx.beginPath();
+      ctx.arc(ix, iy, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Specular glint
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.beginPath();
+      ctx.arc(ix - pupilR * 0.55, iy - pupilR * 0.55, Math.max(1.8, rOuter * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pulse wave ring on demand
+      if (pulseWave > 0 && pulseWave < 1) {
+        const pr = e.r * (0.9 + pulseWave * 1.4);
+        ctx.globalAlpha = (1 - pulseWave) * 0.65;
+        ctx.strokeStyle = '#7de8ff';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.fillStyle = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20) ? '#ffffff' : '#22d3ee';
-        ctx.arc(lm[i].x * w, lm[i].y * h, i === 8 || i === 4 ? 4.8 : 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawChargeRing(anchor, progress, label, w, h) {
-      const cx = anchor.x * w;
-      const cy = anchor.y * h;
-      const r = 34;
-
-      ctx.save();
-      // Background track
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 5;
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Active charge arc
-      ctx.beginPath();
-      ctx.strokeStyle = progress >= 1 ? '#4ade80' : '#22d3ee';
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = progress >= 1 ? '#4ade80' : '#22d3ee';
-      ctx.shadowBlur = 12;
-      ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress));
-      ctx.stroke();
-
-      // Un-mirror label text so it reads left-to-right
-      ctx.translate(cx, cy - r - 14);
-      ctx.scale(-1, 1);
-      ctx.font = '700 12px ui-monospace, Menlo, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e2f1ff';
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = 6;
-      ctx.fillText(label, 0, 0);
-      ctx.restore();
-    }
-
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(window.innerWidth * dpr);
-      canvas.height = Math.round(window.innerHeight * dpr);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function loop() {
-      if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-        lastVideoTime = video.currentTime;
-        const now = performance.now();
-        const res = landmarker.detectForVideo(video, now);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        if (res.landmarks && res.landmarks.length > 0) {
-          const lm = res.landmarks[0];
-          drawSkeleton(lm, canvas.width, canvas.height);
-          const g = classifyGesture(lm);
-
-          if (g && now >= cooldownUntil) {
-            if (activeGesture !== g.name) {
-              activeGesture = g.name;
-              holdStart = now;
-            }
-            const progress = Math.min(1, (now - holdStart) / HOLD_MS);
-            highlightChip(g.name);
-            drawChargeRing(g.anchor, progress, `${GESTURE_META[g.name].label} ${Math.round(progress * 100)}%`, canvas.width, canvas.height);
-            setStatus(`HOLD ${g.name.toUpperCase()}`, 'cyan');
-
-            if (progress >= 1) {
-              cooldownUntil = now + COOLDOWN_MS;
-              activeGesture = null;
-              fireGesture(g.name);
-            }
-          } else {
-            activeGesture = null;
-            highlightChip(null);
-            setStatus(now < cooldownUntil ? 'COOLDOWN' : 'TRACKING', 'live');
-          }
-        } else {
-          activeGesture = null;
-          highlightChip(null);
-          setStatus('NO HAND', 'live');
-        }
-      }
-      requestAnimationFrame(loop);
-    }
-
-    async function init() {
-      startBtn.disabled = true;
-      startBtn.textContent = 'Loading MediaPipe GPU...';
-      setStatus('LOADING', '');
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false,
-        });
-        video.srcObject = stream;
-        await video.play();
-
-        const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-        );
-        try {
-          landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-              delegate: 'GPU',
-            },
-            runningMode: 'VIDEO',
-            numHands: 1,
-          });
-        } catch (_) {
-          landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-              delegate: 'CPU',
-            },
-            runningMode: 'VIDEO',
-            numHands: 1,
-          });
-        }
-
-        startCard.classList.add('hidden');
-        setStatus('LIVE', 'live');
-        requestAnimationFrame(loop);
-      } catch (err) {
-        startBtn.disabled = false;
-        startBtn.textContent = 'Retry Camera HUD';
-        setStatus('ERROR', '');
-        showToast('Camera / MediaPipe failed: ' + (err?.message || err));
+        ctx.arc(e.x, e.y, pr, 0, Math.PI * 2);
+        ctx.stroke();
       }
     }
 
-    startBtn.addEventListener('click', init);
-  </script>
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
