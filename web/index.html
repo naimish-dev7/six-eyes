@@ -411,6 +411,7 @@
   function triggerFlickClick(cx, cy) {
     clickCount++;
     hudClk.textContent = String(clickCount);
+    try { window.AndroidBridge && window.AndroidBridge.onHaptic && window.AndroidBridge.onHaptic(); } catch (_) {}
 
     // Cursor scale-tap pulse
     cursorEl.classList.add('click');
@@ -490,6 +491,7 @@
   /* ---------------- Controls ---------------- */
   btnPulse.addEventListener('click', () => {
     pulseWave = 0.01;
+    try { window.AndroidBridge && window.AndroidBridge.onHaptic && window.AndroidBridge.onHaptic(); } catch (_) {}
     showToast('BREATH WAVE');
   });
 

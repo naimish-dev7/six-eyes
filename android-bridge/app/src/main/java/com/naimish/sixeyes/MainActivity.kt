@@ -84,6 +84,20 @@ class MainActivity : AppCompatActivity() {
             BankShield.toggle(this)
             refreshStatus()
         }
+
+        val bridge = GestureActionBridge(applicationContext)
+
+        findViewById<MaterialButton>(R.id.btnOpenSixEyes).setOnClickListener {
+            startActivity(Intent(this, SixEyesWebActivity::class.java))
+        }
+
+        findViewById<MaterialButton>(R.id.btnOpenUltron).setOnClickListener {
+            bridge.onGesture("pinch")
+        }
+
+        findViewById<MaterialButton>(R.id.btnPingNiso).setOnClickListener {
+            bridge.onGesture("peace")
+        }
     }
 
     override fun onResume() {

@@ -6,4 +6,5 @@ build/
 local.properties
 *.apk
 android-bridge/app/src/main/assets/hand_landmarker.task
+android-bridge/app/src/main/assets/web/
 .vercel

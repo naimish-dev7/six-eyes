@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:letterSpacing="0.14"
-            android:text="SIX-EYES // BRIDGE v2.1 BANK-SAFE"
+            android:text="SIX-EYES // ALL-IN-ONE v2.2"
             android:textColor="#00F0FF"
             android:textSize="12sp" />
 
@@ -117,6 +117,44 @@
             android:layout_height="50dp"
             android:layout_marginTop="8dp"
             android:text="PAUSE FOR BANKING" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenSixEyes"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="#0C2C46"
+            android:text="OPEN BREATHING SIX EYES + CURSOR"
+            android:textColor="#5CE1FF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenUltron"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#131926"
+                android:text="OPENULTRON"
+                android:textColor="#E2F5FF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPingNiso"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#131926"
+                android:text="PING NISO"
+                android:textColor="#E2F5FF"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <!-- Interactive Live-Highlighted Gesture Instruction Rows -->
         <TextView

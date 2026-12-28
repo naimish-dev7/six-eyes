@@ -24,11 +24,26 @@ class GestureActionBridge(private val context: Context) {
     private val executor = Executors.newSingleThreadExecutor()
     @Volatile
     private var lastTriggerMs: Long = 0L
+    @Volatile
+    private var lastHapticMs: Long = 0L
+
+    @JavascriptInterface
+    fun onHaptic() {
+        val now = System.currentTimeMillis()
+        if (now - lastHapticMs < HAPTIC_COOLDOWN_MS) return
+        lastHapticMs = now
+        vibrateTick()
+    }
 
     @JavascriptInterface
     fun onGesture(rawName: String?) {
         val name = rawName?.trim()?.lowercase().orEmpty()
         if (name.isEmpty()) return
+
+        if (name == "flick" || name == "pulse") {
+            onHaptic()
+            return
+        }
 
         val now = System.currentTimeMillis()
         if (now - lastTriggerMs < COOLDOWN_MS) return
@@ -113,6 +128,7 @@ class GestureActionBridge(private val context: Context) {
     companion object {
         const val JS_NAME = "AndroidBridge"
         const val COOLDOWN_MS = 1500L
+        const val HAPTIC_COOLDOWN_MS = 120L
         const val HAPTIC_MS = 45L
         const val OPENULTRON_PACKAGE = "com.ultron.phone"
         const val BRIDGE_URL = "http://127.0.0.1:8765/status"
