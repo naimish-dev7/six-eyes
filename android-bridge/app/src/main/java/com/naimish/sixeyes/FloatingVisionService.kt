@@ -85,6 +85,9 @@ class FloatingVisionService : LifecycleService() {
     private var bubbleView: View? = null
     private var previewView: PreviewView? = null
     private var handOverlay: HandLandmarkOverlayView? = null
+    private var cursorOverlay: ScreenCursorOverlayView? = null
+    private var isCursorAttached = false
+    private lateinit var hapticBridge: GestureActionBridge
     private var statusLabel: TextView? = null
     private var btnLock: TextView? = null
     private var btnMinimize: TextView? = null
@@ -115,6 +118,7 @@ class FloatingVisionService : LifecycleService() {
         BankShield.load(this)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         cameraExecutor = Executors.newSingleThreadExecutor()
+        hapticBridge = GestureActionBridge(applicationContext)
 
         startForegroundNotification()
         setupHandLandmarker()
@@ -401,12 +405,57 @@ class FloatingVisionService : LifecycleService() {
             windowManager.addView(view, bubbleParams)
             bubbleView = view
             isBubbleAttached = true
+            attachCursorOverlay()
         } catch (_: Throwable) {
             isBubbleAttached = false
         }
     }
 
+    private fun attachCursorOverlay() {
+        if (isCursorAttached || BankShield.isPaused || !Settings.canDrawOverlays(this)) return
+        val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            overlayType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
+        val cv = ScreenCursorOverlayView(this)
+        try {
+            windowManager.addView(cv, params)
+            cursorOverlay = cv
+            isCursorAttached = true
+        } catch (_: Throwable) {
+            cursorOverlay = null
+            isCursorAttached = false
+        }
+    }
+
+    private fun removeCursorOverlay() {
+        val cv = cursorOverlay
+        if (cv != null) {
+            try {
+                if (cv.isAttachedToWindow) windowManager.removeView(cv)
+            } catch (_: Throwable) {
+            }
+        }
+        cursorOverlay = null
+        isCursorAttached = false
+    }
+
     private fun removeFloatingBubble() {
+        removeCursorOverlay()
         val view = bubbleView
         if (view != null) {
             try {
@@ -519,20 +568,46 @@ class FloatingVisionService : LifecycleService() {
 
         val handCount = result.landmarks().size
         val hand = result.landmarks().firstOrNull()
+
+        // Drive system-wide smooth laptop cursor from mirrored index fingertip (landmark 8)
+        mainHandler.post {
+            if (hand != null && hand.size >= 21) {
+                val tip = hand[8]
+                cursorOverlay?.updateFromLandmarks(tip.x(), tip.y())
+            } else {
+                cursorOverlay?.onHandLost()
+            }
+        }
+
         val gesture = if (hand != null) classifier.process(hand, now) else null
 
         if (gesture != null) {
             lastGestureLabel = gesture.label
             lastGestureBannerUntil = now + 900L
             onGestureTriggered?.invoke(gesture.key)
+            hapticBridge.onHaptic()
 
             val svc = SixEyesAccessibilityService.instance
             if (svc != null && !BankShield.isPaused) {
                 when (gesture) {
-                    is RecognizedGesture.Swipe -> svc.performSwipe(gesture.direction)
-                    is RecognizedGesture.PinchTap -> svc.performTap(gesture.normX, gesture.normY)
-                    is RecognizedGesture.OpenPalmHome -> svc.performHome()
-                    is RecognizedGesture.TwoFingerFlick -> svc.performBackOrMediaSkip(mediaSkip = true)
+                    is RecognizedGesture.Swipe -> {
+                        mainHandler.post { cursorOverlay?.triggerClickPulse(amber = true) }
+                        svc.performSwipe(gesture.direction)
+                    }
+                    is RecognizedGesture.PinchTap -> {
+                        // Tap at exact smooth overlay cursor tip for laptop-grade precision across all apps
+                        val tipPair = cursorOverlay?.normalizedTip() ?: (gesture.normX to gesture.normY)
+                        mainHandler.post { cursorOverlay?.triggerClickPulse(amber = false) }
+                        svc.performTap(tipPair.first, tipPair.second)
+                    }
+                    is RecognizedGesture.OpenPalmHome -> {
+                        mainHandler.post { cursorOverlay?.triggerClickPulse(amber = true) }
+                        svc.performHome()
+                    }
+                    is RecognizedGesture.TwoFingerFlick -> {
+                        mainHandler.post { cursorOverlay?.triggerClickPulse(amber = true) }
+                        svc.performBackOrMediaSkip(mediaSkip = true)
+                    }
                 }
             }
         }

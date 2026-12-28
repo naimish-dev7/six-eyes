@@ -82,19 +82,21 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2.0-android
-          name: SixEyes All-in-One v2.2.0 (Breathing Eyes + Cursor + CameraX)
+          tag_name: v2.3.0-android
+          name: SixEyes All-in-One v2.3.0 (System Cursor Overlay + All Apps)
           make_latest: true
           draft: false
           prerelease: false
           body: |
             Automated all-in-one Android APK build from `${{ github.sha }}`.
 
-            ### Included (All-in-One APK)
-            - **Breathing Six Eyes + Laptop-Style Tracking Cursor & Flick-to-Click** (offline WebView at `file:///android_asset/web/index.html`, DPR capped `<= 1.75`, 60fps, native `45ms` haptic tick on flick & pulse)
-            - **Floating CameraX + MediaPipe Hand-Tracking Bubble** (`256×192`, GPU/CPU fallback, cyan hand-skeleton overlay, `600ms` cooldown)
-            - **Touchless Accessibility Gestures** (`WAVE`, `PINCH`, `PALM`, `FLICK`)
-            - **Banking-Safe Shield** (`BankModeTileService`, `PAUSE FOR BANKING`, UPI auto-hide)
-            - **OpenUltron & Niso/HK Bridge** (`window.AndroidBridge` + quick launch/ping buttons)
+            ### Included (All-in-One v2.3.0)
+            - **System-Wide Hands-Free Laptop Cursor Overlay (`ScreenCursorOverlayView`)** — floating cyan/white arrow pointer glides smoothly (`0.22` lerp) over **all other apps** following your index fingertip, with `3.9s` breathing aura, comfort-zone mapping to reach all 4 corners, click-ring pulse, `45ms` haptic tick, and **auto-hide on idle & Banking/UPI apps**!
+            - **Exact Cursor-Tip Pinch-to-Click** — `PINCH` taps the exact smoothed arrow tip across YouTube, Instagram, Chrome, and Home screen.
+            - **Floating CameraX + MediaPipe Hand-Tracking Bubble** (`256×192`, GPU/CPU fallback, cyan skeleton overlay).
+            - **Touchless Accessibility Gestures** (`WAVE`, `PINCH`, `PALM HOME`, `2F FLICK`).
+            - **Banking-Safe Shield** (`BankModeTileService`, `PAUSE FOR BANKING`, UPI auto-hide).
+            - **Breathing Six Eyes + Cursor WebView** (`OPEN BREATHING SIX EYES + CURSOR`, offline `file:///android_asset/web/index.html`).
+            - **OpenUltron & Niso/HK Bridge** (`window.AndroidBridge` + quick `OPENULTRON` & `PING NISO` buttons).
           files: |
             app-debug.apk

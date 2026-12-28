@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:letterSpacing="0.14"
-            android:text="SIX-EYES // ALL-IN-ONE v2.2"
+            android:text="SIX-EYES // ALL-IN-ONE v2.3"
             android:textColor="#00F0FF"
             android:textSize="12sp" />
 
@@ -188,7 +188,7 @@
             android:fontFamily="monospace"
             android:paddingHorizontal="12dp"
             android:paddingVertical="10dp"
-            android:text="• PINCH → Tap at mapped fingertip"
+            android:text="• PINCH → Click at floating cursor tip (all apps)"
             android:textColor="#C4C7D0"
             android:textSize="12sp" />
 
